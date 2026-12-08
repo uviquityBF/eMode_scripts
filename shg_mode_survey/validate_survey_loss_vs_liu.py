@@ -7,7 +7,7 @@ ring radius 30 um (bend ignored here: straight-waveguide model). Measured (all T
     455 nm, 0.8 um wide : 3.5 dB/cm   (Qint 398 k, text)
     390 nm, 0.4 um wide : ~20.2 dB/cm (Qint 83 k, scaled from the 0.8 um value by Qint ratio; agent read 20.4 from Fig. 3d)
     390 nm, 0.6 um wide TM00: ~9.6 dB/cm (Qint 175 k, scaled the same way; approximate)
-The model uses the survey's own settings unchanged (sigma = [2.5, 0.3] nm, Lc = [50, 10] nm, same absorption mechanisms) -- the point
+The model uses the survey's own settings unchanged (as of 2026-12-08: sigma = [2.0, 0.3] nm, Lc = [50, 10] nm, GL03-matched absorption mechanisms; the 2026-11-03 results at sigma 2.5 / old mechanisms are in runs/liu_validation_2026-11-03_old_baseline.csv) -- the point
 is to see how far the survey's PUMP-band loss is from a published good device, not to tune it. Substrate sapphire, top clad SiO2 2.5 um.
 Usage: python validate_survey_loss_vs_liu.py [case ...]      -> runs/liu_validation.csv
 """

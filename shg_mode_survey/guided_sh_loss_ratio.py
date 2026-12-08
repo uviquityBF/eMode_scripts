@@ -44,9 +44,9 @@ def crossings(run):
 def evaluate(c, r):
     best = None
     for _, x in c.iterrows():
-        a_p = _z(x['pump_scattering_dB_per_m']) + _z(x['pump_absorption_dB_per_m'])
+        a_p = _z(x['pump_scattering_dB_per_m']) + _z(x['pump_absorption_dB_per_m']) + _z(x.get('pump_bulk_film_loss_dB_per_m'))
         a_mat = max(_z(x['sh_absorption_dB_per_m']) - _z(x.get('sh_calibrated_dB_per_m')), 0.0)
-        a_s = (_z(x['sh_scattering_dB_per_m']) + _z(x['sh_absorption_dB_per_m'])) if r is None else r * a_p + a_mat
+        a_s = (_z(x['sh_scattering_dB_per_m']) + _z(x['sh_absorption_dB_per_m']) + _z(x.get('sh_bulk_film_loss_dB_per_m'))) if r is None else r * a_p + a_mat
         peak, L, _ = peak_pct_per_W(float(x['eta_pct_per_W_cm2']), a_p, a_s)
         if best is None or peak > best['peak_pct_per_W']:
             best = {'peak_pct_per_W': peak, 'L_opt_mm': L * 1e3, 'pair': f"{x['pump_label']}->{x['sh_label']}",

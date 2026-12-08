@@ -61,7 +61,7 @@ GEOM_FIELDS = ['fingerprint', 'family', 'params', 'status', 'n_pump_modes', 'n_c
                'n_refined', 'seconds', 'timestamp', 'error']
 PUMP_FIELDS = ['fingerprint', 'family', 'params', 'pump_id', 'label', 'sym_class', 'te_fraction',
                'n_eff_center', 'n_eff_min', 'n_eff_max', 'wavelength_pump_center',
-               'scattering_dB_per_m', 'absorption_dB_per_m', 'A_eff_um2', 'power_in_core',
+               'scattering_dB_per_m', 'absorption_dB_per_m', 'bulk_film_loss_dB_per_m', 'A_eff_um2', 'power_in_core',
                'cerenkov_allowed_any', 'cerenkov_best_angle_deg', 'cerenkov_json', 'export_path']
 CROSS_FIELDS = ['fingerprint', 'family', 'params', 'status', 'pump_id', 'pump_label',
                 'pump_sym_class', 'pump_te_fraction', 'sh_label', 'sh_te_fraction', 'sh_track',
@@ -70,6 +70,7 @@ CROSS_FIELDS = ['fingerprint', 'family', 'params', 'status', 'pump_id', 'pump_la
                 'overlap_linear_emode', 'A_eff_pump_um2', 'A_eff_sh_um2',
                 'pump_scattering_dB_per_m', 'pump_absorption_dB_per_m',
                 'sh_scattering_dB_per_m', 'sh_absorption_dB_per_m', 'sh_calibrated_dB_per_m',
+                'pump_bulk_film_loss_dB_per_m', 'sh_bulk_film_loss_dB_per_m',
                 'pump_edge_ratio', 'sh_edge_ratio', 'sh_edge_ratio_screen',
                 'L_opt_mm', 'L_eff_mm', 'peak_efficiency_pct_per_W', 'cerenkov_allowed_any',
                 'eta_screen_pct_per_W_cm2', 'overlap_shape_screen', 'sh_label_screen',
@@ -356,7 +357,8 @@ def characterize_pump(em, geom, cfg, t, lam_center, export_path=None):
     mask = geom.core_mask(x, y)
     lp = lm.evaluate(mask, x[1] - x[0], y, modes[i]['Sz'], native_scattering(em, i, geom.scatter_shapes),
                      cfg['pump_absorption_mechanisms'], 2 * lam_center, cfg.get('loss_model'))
-    scat = lp['scattering_sidewall'] + lp['volume_scattering']
+    scat = lp['scattering_sidewall']     # sidewall only; bulk film loss is logged separately
+    bulk_film = lp['bulk_film_loss']
     absn = lp['absorption_interface'] + bulk_absorption_loss(geom, x, y, modes[i], 2 * lam_center)
     regions = geom.cerenkov_regions(em, lam_center)
     flags = sp.cerenkov_flags(n[i].real, regions)
@@ -370,7 +372,7 @@ def characterize_pump(em, geom, cfg, t, lam_center, export_path=None):
                                                      **geom.export_regions(em, lam_center)}),
                             **{k: fpw[k].astype(np.complex64) for k in ('Ex', 'Ey', 'Ez', 'Hx', 'Hy')})
     return {'label': label, 'te_fraction': te[i],
-            'n_center': n[i].real, 'scattering': scat, 'absorption': absn,
+            'n_center': n[i].real, 'scattering': scat, 'absorption': absn, 'bulk_film_loss': bulk_film,
             'A_eff': sp.intensity_effective_area_um2(modes[i], dA), 'cerenkov': flags,
             'cerenkov_any': bool(allowed),
             'cerenkov_best_angle': max((f['angle_deg'] for f in allowed), default=float('nan')),
@@ -500,12 +502,13 @@ def refine_crossing(em, geom, cfg, c, export_path):
     lmodel = cfg.get('loss_model')
     lp = lm.evaluate(mask, dx, y, pm[ip]['Sz'], scat_p, cfg['pump_absorption_mechanisms'], 2 * lam, lmodel)
     ls = lm.evaluate(mask, dx, y, sm[i_s]['Sz'], scat_s, cfg['sh_absorption_mechanisms'], lam, lmodel)
-    scat_p = lp['scattering_sidewall'] + lp['volume_scattering']   # == native scattering unless loss_model is set
-    scat_s = ls['scattering_sidewall'] + ls['volume_scattering']
+    scat_p = lp['scattering_sidewall']   # == native scattering unless loss_model scales it; bulk film loss is its own column
+    scat_s = ls['scattering_sidewall']
+    film_p, film_s = lp['bulk_film_loss'], ls['bulk_film_loss']   # 0.0 unless loss_model enables bulk_film_loss
     abs_p = lp['absorption_interface'] + bulk_p
     abs_s = ls['absorption_interface'] + bulk_s + cal_s
-    L_opt, L_eff, peak = sp.loss_limited_length(eta, np.nan_to_num(scat_p) + abs_p,
-                                                np.nan_to_num(scat_s) + abs_s)
+    L_opt, L_eff, peak = sp.loss_limited_length(eta, np.nan_to_num(scat_p) + abs_p + film_p,
+                                                np.nan_to_num(scat_s) + abs_s + film_s)
     cer = sp.cerenkov_flags(np_, geom.cerenkov_regions(em, lam))
     np.savez_compressed(export_path, x=x, y=y, core_mask=mask, wavelength_sh=lam,
                         n_eff_pump=np_, n_eff_sh=ns_,
@@ -526,6 +529,7 @@ def refine_crossing(em, geom, cfg, c, export_path):
         'pump_scattering_dB_per_m': scat_p, 'pump_absorption_dB_per_m': abs_p,
         'sh_scattering_dB_per_m': scat_s, 'sh_absorption_dB_per_m': abs_s,
         'sh_calibrated_dB_per_m': cal_s,
+        'pump_bulk_film_loss_dB_per_m': film_p, 'sh_bulk_film_loss_dB_per_m': film_s,
         'L_opt_mm': L_opt * 1e3, 'L_eff_mm': L_eff * 1e3,
         'peak_efficiency_pct_per_W': peak * 100.0,
         'cerenkov_allowed_any': any(f['allowed'] for f in cer),
@@ -656,7 +660,8 @@ def main(run_name, config_module='survey_config', pumps_only=False):
                 'n_eff_min': float(np.min(p['n_interp'])), 'n_eff_max': float(np.max(p['n_interp'])),
                 'wavelength_pump_center': 2 * float(np.mean(p['lam_pts'])),
                 'scattering_dB_per_m': p['info']['scattering'],
-                'absorption_dB_per_m': p['info']['absorption'], 'A_eff_um2': p['info']['A_eff'],
+                'absorption_dB_per_m': p['info']['absorption'],
+                'bulk_film_loss_dB_per_m': p['info']['bulk_film_loss'], 'A_eff_um2': p['info']['A_eff'],
                 'power_in_core': p['info']['power_in_core'],
                 'cerenkov_allowed_any': p['info']['cerenkov_any'],
                 'cerenkov_best_angle_deg': p['info']['cerenkov_best_angle'],

@@ -86,8 +86,10 @@ def evaluate(run, comp, dY, s, scen, d_scen, pump_variant):
     for _, r in c.iterrows():
         terms, _ = reconstruct_terms(r)
         eta = abs(np.sum(f * terms)) ** 2
-        a_s = s * r['sh_absorption_dB_per_m'] + r['sh_scattering_dB_per_m'] + r['sh_calibrated_dB_per_m']
-        a_p = r['pump_scattering_dB_per_m'] + (r['pump_absorption_dB_per_m'] if pump_variant == 'A'
+        film_p = float(np.nan_to_num(r.get('pump_bulk_film_loss_dB_per_m', 0.0)))   # 0 / absent before 2026-12-08
+        film_s = float(np.nan_to_num(r.get('sh_bulk_film_loss_dB_per_m', 0.0)))
+        a_s = s * r['sh_absorption_dB_per_m'] + r['sh_scattering_dB_per_m'] + r['sh_calibrated_dB_per_m'] + film_s
+        a_p = film_p + r['pump_scattering_dB_per_m'] + (r['pump_absorption_dB_per_m'] if pump_variant == 'A'
                                                else s * r['pump_absorption_dB_per_m'])
         pk, L, _ = peak_pct_per_W(eta, a_p, a_s)
         if best is None or pk > best[0]:

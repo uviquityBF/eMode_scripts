@@ -47,7 +47,7 @@ def main(run_dir):
         scat_p = float(r.pump_scattering_dB_per_m)
         for cname in CASES:
             lp = lm.evaluate(mask, dx, y, sz, scat_p, mechs, lam_p, lm.case(cname))
-            a_p = lp['scattering_sidewall'] + lp['volume_scattering'] + lp['absorption_interface'] + bulk
+            a_p = lp['scattering_sidewall'] + lp['bulk_film_loss'] + lp['absorption_interface'] + bulk
             for A in SH_ABS_CASES:
                 a_s = float(r.sh_scattering_dB_per_m) + float(r.sh_absorption_dB_per_m) \
                     - gam_s * geo.SH_ABSORPTION_CALIBRATED_DB_PER_CM * 100.0 + gam_s * A * 100.0

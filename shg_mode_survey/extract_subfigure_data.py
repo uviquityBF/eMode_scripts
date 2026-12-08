@@ -16,9 +16,9 @@ import pandas as pd
 COLS = ['run', 'fingerprint', 'h_core', 'w_core', 'sin_width', 'sin_height',
         'pump_label', 'sh_label', 'wavelength_sh', 'n_eff_pump', 'n_eff_sh',
         'overlap_shape', 'overlap_linear_emode',
-        'sh_scattering_dB_per_m', 'sh_absorption_dB_per_m', 'sh_calibrated_dB_per_m',
+        'sh_scattering_dB_per_m', 'sh_absorption_dB_per_m', 'sh_calibrated_dB_per_m', 'sh_bulk_film_loss_dB_per_m',
         'sh_loss_total_dB_per_m',
-        'pump_scattering_dB_per_m', 'pump_absorption_dB_per_m', 'pump_loss_total_dB_per_m',
+        'pump_scattering_dB_per_m', 'pump_absorption_dB_per_m', 'pump_bulk_film_loss_dB_per_m', 'pump_loss_total_dB_per_m',
         'eta_pct_per_W_cm2', 'peak_efficiency_pct_per_W', 'L_opt_mm', 'L_eff_mm',
         'A_eff_pump_um2', 'A_eff_sh_um2', 'pump_power_in_core', 'sh_power_in_core',
         'share_d33', 'share_d31', 'share_d15']
@@ -49,8 +49,10 @@ def load(run_names):
         r['sh_calibrated_dB_per_m'] = 0.0
     else:
         r['sh_calibrated_dB_per_m'] = r['sh_calibrated_dB_per_m'].fillna(0.0)
-    r['sh_loss_total_dB_per_m'] = r['sh_scattering_dB_per_m'].fillna(0) + r['sh_absorption_dB_per_m'].fillna(0)
-    r['pump_loss_total_dB_per_m'] = r['pump_scattering_dB_per_m'].fillna(0) + r['pump_absorption_dB_per_m'].fillna(0)
+    for c_ in ('pump_bulk_film_loss_dB_per_m', 'sh_bulk_film_loss_dB_per_m'):   # absent in runs before 2026-12-08
+        r[c_] = r[c_].fillna(0.0) if c_ in r.columns else 0.0
+    r['sh_loss_total_dB_per_m'] = r['sh_scattering_dB_per_m'].fillna(0) + r['sh_absorption_dB_per_m'].fillna(0) + r['sh_bulk_film_loss_dB_per_m']
+    r['pump_loss_total_dB_per_m'] = r['pump_scattering_dB_per_m'].fillna(0) + r['pump_absorption_dB_per_m'].fillna(0) + r['pump_bulk_film_loss_dB_per_m']
     return r[COLS].replace({np.nan: None})
 
 

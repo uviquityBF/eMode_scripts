@@ -142,7 +142,8 @@ def main(run_name):
            'A_eff_sh_um2': '{:.3f}', 'L_opt_mm': '{:.2f}', 'peak_efficiency_pct_per_W': '{:.3g}',
            'sh_te_fraction': '{:.2f}', 'pump_scattering_dB_per_m': '{:.0f}',
            'sh_scattering_dB_per_m': '{:.0f}', 'pump_absorption_dB_per_m': '{:.3g}',
-           'sh_absorption_dB_per_m': '{:.3g}', 'sh_edge_ratio': '{:.3g}'}
+           'sh_absorption_dB_per_m': '{:.3g}', 'sh_edge_ratio': '{:.3g}',
+           'pump_bulk_film_loss_dB_per_m': '{:.3g}', 'sh_bulk_film_loss_dB_per_m': '{:.3g}'}
     ridge_only = bool((g['family'] == 'ridge').all())  # h/w columns + vs-width plots
     cols = (['h', 'w'] if ridge_only else ['geom']) + ['pump_label', 'sh_label', 'sh_te_fraction', 'wavelength_sh', 'eta_pct_per_W_cm2',
             'overlap_shape', 'A_shg_um2', 'A_eff_pump_um2', 'A_eff_sh_um2'] + \
@@ -209,8 +210,9 @@ def main(run_name):
                 md_table(top_peak, cols[:cols.index('wavelength_sh') + 1] +
                          ['eta_pct_per_W_cm2'] + (['sh_edge_ratio'] if 'sh_edge_ratio' in c else []) +
                          ['pump_scattering_dB_per_m', 'sh_scattering_dB_per_m',
-                          'pump_absorption_dB_per_m', 'sh_absorption_dB_per_m',
-                          'L_opt_mm', 'peak_efficiency_pct_per_W'], fmt) + "\n\n")
+                          'pump_absorption_dB_per_m', 'sh_absorption_dB_per_m'] +
+                         [k for k in ('pump_bulk_film_loss_dB_per_m', 'sh_bulk_film_loss_dB_per_m') if k in c] +
+                         ['L_opt_mm', 'peak_efficiency_pct_per_W'], fmt) + "\n\n")
         f.write("## Best TM->TM pairs (best instance of each pump->SH pair)\n\n" +
                 md_table(pair_best, cols, fmt) + "\n\n")
         f.write("## Best crossing per geometry\n\n" + md_table(best, cols, fmt) + "\n")

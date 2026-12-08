@@ -6,7 +6,9 @@ Loss terms [dB/m], each independently switchable:
   1. sidewall/roughness scattering  -- EMode-native value passed in (survey.native_scattering); optional scale.
   2. interface/sidewall absorption  -- absorption_model mechanisms (growth-interface dislocations, C/Si/O ...),
                                        optional per-mechanism wavelength exponent.
-  3. volume (Rayleigh-like) scattering in the core film -- NEW, OFF by default:
+  3. bulk film loss (formerly 'volume_scattering'): loss distributed through the core film, weighted by core power. It can be
+     Rayleigh-like scattering from film inhomogeneities OR uniform defect absorption -- the data cannot tell them apart, so it is
+     named neutrally. OFF by default:
          alpha_vol = C * Gamma_core * (lam_ref / lam)^p        [C in dB/cm at lam_ref, Gamma_core = core power fraction]
      weighted by the field in the core (unlike sidewall scattering, which is weighted by the field at the wall),
      roughly width-independent. p ~ 4 only for scatterers much smaller than the wavelength.
@@ -16,7 +18,7 @@ scattering + sum(compute_mechanism_losses(...)) -- the same two numbers survey.p
 
 Config (all keys optional), e.g. survey_config.SETTINGS['loss_model'] = {
     'scattering_scale': 1.0,                                   # multiplies the native sidewall scattering
-    'volume_scattering': {'enabled': True, 'C_dB_per_cm': 5.0, 'p': 4.0, 'lam_ref_nm': 450.0, 'bands': ('pump',)},
+    'bulk_film_loss': {'enabled': True, 'C_dB_per_cm': 5.0, 'p': 4.0, 'lam_ref_nm': 450.0, 'bands': ('pump',)},
     'absorption_lambda': {'p': 2.0, 'lam_ref_nm': 450.0},      # alpha0 *= (lam_ref/lam)^p on EVERY mechanism, or give
                                                                # a mechanism its own 'lambda_exponent'/'lambda_ref_nm'
     'absorption_scale': 1.0,                                   # multiplies every mechanism's alpha0
@@ -33,7 +35,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'loss_vs_dimensions'))
+sys.path.insert(0, os.path.join(HERE, '..', 'loss_studies'))
 import absorption_model as am  # noqa: E402
 
 SH_BAND_MAX_NM = 300.0   # same pump/SH split as survey.calibrated_sh_loss
@@ -74,9 +76,9 @@ def scaled_mechanisms(mechanisms, lam_nm, model=None):
     return out
 
 
-def volume_scattering_dB_per_m(gamma_core, lam_nm, model=None):
-    """Rayleigh-like film scattering [dB/m]; 0.0 unless model['volume_scattering']['enabled'] and lam's band is selected."""
-    v = (model or {}).get('volume_scattering') or {}
+def bulk_film_loss_dB_per_m(gamma_core, lam_nm, model=None):
+    """Bulk film loss [dB/m] (scattering or absorption, not distinguished); 0.0 unless model['bulk_film_loss']['enabled'] and lam's band is selected."""
+    v = (model or {}).get('bulk_film_loss') or (model or {}).get('volume_scattering') or {}   # old key accepted
     if not v.get('enabled', False) or band_of(lam_nm) not in v.get('bands', ('pump', 'sh')):
         return 0.0
     return float(v['C_dB_per_cm'] * 100.0 * gamma_core * (v.get('lam_ref_nm', 450.0) / lam_nm) ** v.get('p', 4.0))
@@ -84,18 +86,25 @@ def volume_scattering_dB_per_m(gamma_core, lam_nm, model=None):
 
 def evaluate(core_mask, dx, y, Sz, native_scattering_dB_per_m, mechanisms, lam_nm, model=None):
     """All loss terms for one already-solved mode [dB/m]. Returns a dict:
-    scattering_sidewall, absorption_interface (sum), absorption_by_mechanism, volume_scattering, total,
+    scattering_sidewall, absorption_interface (sum), absorption_by_mechanism, bulk_film_loss, total,
     gamma_core. `native_scattering_dB_per_m` may be NaN (then NaN propagates into the total, as in the survey)."""
     scale = _band_scale(model, 'scattering_scale', lam_nm)
     per = am.compute_mechanism_losses(core_mask, dx, y, Sz, scaled_mechanisms(mechanisms, lam_nm, model))
     gamma = core_power_fraction(core_mask, Sz)
     scat = native_scattering_dB_per_m * scale
     ab = float(sum(per.values()))
-    vol = volume_scattering_dB_per_m(gamma, lam_nm, model)
+    vol = bulk_film_loss_dB_per_m(gamma, lam_nm, model)
     return {'scattering_sidewall': scat, 'absorption_interface': ab, 'absorption_by_mechanism': per,
-            'volume_scattering': vol, 'total': scat + ab + vol, 'gamma_core': gamma}
+            'bulk_film_loss': vol, 'total': scat + ab + vol, 'gamma_core': gamma}
 
 
+# !! The gl04_* / target_anneal_* presets below are STALE (kept in STALE_CASES); use the three reference cases defined after them. !!
+# The scale factors below were fit against the OLD survey baseline (interface-only absorption, sidewall sigma 2.5 nm).
+# survey_config now uses the GL03-matched canonical absorption set (7 mechanisms incl. 3 sidewall placeholders) and sigma 2.0 nm.
+# Re-running validate_survey_loss_vs_gl04.py showed that baseline already ~matches GL03 post-anneal at 350 nm wide but is far
+# below GL04 as-grown for wide guides, and that rescaling it (scattering_scale, absorption_scale, p) does NOT reproduce the
+# GL04 numbers (indicative chi2 ~143 vs 0.44 for the old baseline). So these presets, applied on top of the new baseline,
+# are NOT a GL04 model; 'current' now means "the new baseline unchanged". See MANUAL.md section 9.
 # Named presets for the PUMP band (scale_bands = ('pump',): SH scattering/absorption are left as the survey has them).
 # GL04 = c-plane AlN on sapphire, 350 nm core, PECVD SiO2 clad, TM, as-grown (not annealed). Refit (2026-11-17) of the survey's
 # own scattering + interface-absorption terms to GL04: 450 nm straight totals vs width (coupling assumed 14.5 +- 1 dB) and the
@@ -108,8 +117,36 @@ def _preset(s, a, p=3.75):
     return {'scattering_scale': s, 'absorption_scale': a, 'absorption_lambda': {'p': p, 'lam_ref_nm': 450.0}, 'scale_bands': ('pump',)}
 
 
+# --- Three reference cases (2026-12-08), all EMode-free fits to measured data, pump band only -----------------------------
+# 'asgrown_gl04'       PESSIMISTIC. GL04 as-grown cutback data (450 nm totals vs width 250-1200 nm with 14.5 dB coupling over
+#                      0.3 cm, plus 350 nm slopes 26.0/17.3/7.8 dB/cm at 450/532/635). The measured loss is ~25 dB/cm and nearly
+#                      WIDTH-INDEPENDENT, which the baseline (sidewall-dominated) cannot reproduce, so this case switches ON the bulk film
+#                      loss term (C*Gamma_core*(450/lam)^p) and scales the others: scattering x0, absorption x0.66,
+#                      C = 22.9 dB/cm, p = 3.24 (shared by absorption and the floor). chi2 = 0.37 for 7 points / 4 parameters.
+#                      Scattering scale is only bounded: chi2 < 0.37+1 up to ~0.4 ('asgrown_gl04_scat_hi' = x0.3, abs x0.10,
+#                      C 25.8). The width-independence rests on the assumed 14.5 +- 1 dB coupling.
+# 'gl03_best_inhouse'  CENTRAL = best material we have made (GL03, measured post-anneal). The survey baseline unchanged (GL03-matched absorption set, sigma 2.0 nm): 16.5 dB/cm at 350 nm / 450 nm
+#                      vs GL03 post-anneal 20.0 +- 6.4 (0.5 sigma). Name deliberately does not ascribe the improvement to annealing: the
+#                      450 nm slope fell 32.3 -> 20.0 (id5.2 excluded, known defect) but the per-device total drop does not grow with length
+#                      and the re-polish happened in the same step; no pre-anneal data exist at 532/635 nm.
+# 'best_published_liu' OPTIMISTIC. Baseline x0.40 on scattering and absorption (one log-space scale fit to Liu 2018 TE points;
+#                      model/measured 0.56/1.26/1.41; the TM point stays under-predicted, 0.24).
+# SH-band loss is untouched by all three (pump-band presets). Prior November presets are kept in STALE_CASES for reproducing old outputs.
+def _case_vol(s, a, C, p):
+    return {'scattering_scale': s, 'absorption_scale': a, 'absorption_lambda': {'p': p, 'lam_ref_nm': 450.0},
+            'bulk_film_loss': {'enabled': True, 'C_dB_per_cm': C, 'p': p, 'lam_ref_nm': 450.0, 'bands': ('pump',)},
+            'scale_bands': ('pump',)}
+
+
 CASES = {
-    'current': {},                                              # exactly the pre-2026-11 survey model
+    'asgrown_gl04': _case_vol(0.0, 0.66, 22.9, 3.24),
+    'asgrown_gl04_scat_hi': _case_vol(0.3, 0.10, 25.8, 3.30),
+    'gl03_best_inhouse': {},                                        # the survey baseline AS CONFIGURED
+    'best_published_liu': {'scattering_scale': 0.40, 'absorption_scale': 0.40, 'scale_bands': ('pump',)},
+}
+CASES['current'] = CASES['gl03_best_inhouse']                       # alias (old name)
+
+STALE_CASES = {   # fit to the OLD (pre-2026-12-08) baseline; do not use on the new one
     'gl04_asgrown': _preset(0.1, 2.3),
     'gl04_asgrown_scat_hi': _preset(0.3, 2.0),
     'target_anneal_weak': _preset(0.1, 2.3 * 0.8),
@@ -120,7 +157,7 @@ CASES = {
 def case(name):
     """Loss-model config dict for a named preset (a copy, safe to edit)."""
     import copy
-    return copy.deepcopy(CASES[name])
+    return copy.deepcopy(CASES[name] if name in CASES else STALE_CASES[name])
 
 
 def _selftest():
@@ -133,14 +170,14 @@ def _selftest():
     mechs = [{'name': 'a', 'localization': 'interface', 'shape': 'step', 'alpha0': 3e3, 'L': 50.0},
              {'name': 'b', 'localization': 'interface', 'shape': 'exp', 'alpha0': 2e3, 'L': 40.0}]
     old = 123.0 + sum(am.compute_mechanism_losses(mask, dx, y, Sz, mechs).values())
-    for model in (None, {}, {'volume_scattering': {'enabled': False, 'C_dB_per_cm': 99}}):
+    for model in (None, {}, {'bulk_film_loss': {'enabled': False, 'C_dB_per_cm': 99}}):
         r = evaluate(mask, dx, y, Sz, 123.0, mechs, 450.0, model)
-        assert abs(r['total'] - old) < 1e-9 and r['volume_scattering'] == 0.0, (model, r['total'], old)
+        assert abs(r['total'] - old) < 1e-9 and r['bulk_film_loss'] == 0.0, (model, r['total'], old)
     r0 = evaluate(mask, dx, y, Sz, 123.0, mechs, 450.0)
-    rv = evaluate(mask, dx, y, Sz, 123.0, mechs, 225.0, {'volume_scattering': {'enabled': True, 'C_dB_per_cm': 2.0, 'p': 4}})
-    assert abs(rv['volume_scattering'] - 2.0 * 100 * rv['gamma_core'] * 16.0) < 1e-9
-    rb = evaluate(mask, dx, y, Sz, 123.0, mechs, 225.0, {'volume_scattering': {'enabled': True, 'C_dB_per_cm': 2.0, 'bands': ('pump',)}})
-    assert rb['volume_scattering'] == 0.0
+    rv = evaluate(mask, dx, y, Sz, 123.0, mechs, 225.0, {'bulk_film_loss': {'enabled': True, 'C_dB_per_cm': 2.0, 'p': 4}})
+    assert abs(rv['bulk_film_loss'] - 2.0 * 100 * rv['gamma_core'] * 16.0) < 1e-9
+    rb = evaluate(mask, dx, y, Sz, 123.0, mechs, 225.0, {'bulk_film_loss': {'enabled': True, 'C_dB_per_cm': 2.0, 'bands': ('pump',)}})
+    assert rb['bulk_film_loss'] == 0.0
     ra = evaluate(mask, dx, y, Sz, 0.0, mechs, 225.0, {'absorption_lambda': {'p': 2.0}})
     assert abs(ra['absorption_interface'] - 4.0 * evaluate(mask, dx, y, Sz, 0.0, mechs, 450.0)['absorption_interface']) < 1e-9
     rs = evaluate(mask, dx, y, Sz, 100.0, mechs, 450.0, {'scattering_scale': 0.5})
