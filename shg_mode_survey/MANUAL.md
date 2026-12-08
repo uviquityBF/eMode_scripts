@@ -150,6 +150,55 @@ shg_mode_survey/
 **What is not a script to run directly:** `cerenkov_fdfd.py` and `plot_utils.py` are libraries (and
 `emode_common/geometry.py`, `shg_physics.py`, `loss_model.py`). `probe_timing.py` is a one-off.
 
+### 3.1 How the code fits together
+
+Read left to right and top to bottom: you define a study (by hand or with the launcher notebook's wizard),
+`survey.py` turns it into a `runs/<run_name>/` folder using EMode, and everything below the folder is
+EMode-free post-processing. All the physics and loss formulas live in the shared `emode_common` package.
+
+```
+DEFINE / LAUNCH                             EMode  (licence needed; minutes per geometry)
+┌──────────────────────────────────────┐    ┌──────────────────────────────────────────────────────────────────────┐
+│ SHG_Survey_Runner.ipynb              │    │ survey.py <run_name> <config_module>                                 │
+│   0  environment check + tests       │───▶│ one geometry = one fresh EMode session (a crash costs one)           │
+│   A1 new-study wizard (a form)       │    │                                                                      │
+│   A2 launch detached, monitor        │    │ 1 PUMPS     solve classes 0A and 0S, track by field similarity,      │
+│   B-F results, loss cases, tools     │    │             interpolate n_eff(lambda)                                │
+└──────────────────────────────────────┘    │ 2 SH SCAN   class 0A only; step lambda_SH; track; a sign change of   │
+                    │ writes                │             n_SH - n_pump along a track = a phase-match CROSSING     │
+                    ▼                       │ 3 SCREEN    overlap + NCE from fields in memory; drop window modes   │
+┌──────────────────────────────────────┐    │ 4 REFINE    top-N crossings: re-solve, full losses, export fields    │
+│ survey_config_<study>.py             │    │ 5 CERENKOV  flag regions with n(lambda_SH) > n_eff,pump              │
+│   SETTINGS   window, modes, mesh,    │───▶│ checkpoint: a fingerprint per geometry, so a rerun resumes           │
+│              loss case ...           │    └──────────────────────────────────────────────────────────────────────┘
+│   GEOMETRIES = [(family, params)]    │                                        ▼ writes
+│ survey_config_<study>_smoke.py       │    ┌──────────────────────────────────────────────────────────────────────┐
+│   one geometry: run it FIRST         │    │ runs/<run_name>/            (outputs are NOT synced by git)          │
+└──────────────────────────────────────┘    │   geometries.csv   pump_modes.csv   crossings.csv  <- main table     │
+                                            │   progress.log     traces/*.npz     exports/*.npz  (fields at 1 W)   │
+                                            └──────────────────────────────────────────────────────────────────────┘
+SHARED LIBRARY  (pip install -e .  once per venv)       ▲ imported by survey.py and by every script below
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ emode_common/                                                                                                    │
+│ geometry        families (ridge, loaded, hybrid, pedestal), materials, core masks, chi(2) map, fingerprint       │
+│ shg_physics     overlap integral, NCE, effective areas, mode labels, edge test, loss-limited efficiency          │
+│ loss_model      sidewall scattering + interface/sidewall absorption + bulk film loss; the 3 reference cases      │
+│ absorption_model, scattering_model (shared with loss_studies)      baseline  the canonical loss set              │
+│ emode_helpers, emode_export (EMode session, field extraction)      plotting  shared plot style                   │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+POST-PROCESSING   (reads runs/<run_name>/ ; NO EMode ; safe to repeat)
+  ▸ summarize_run.py                                  → summary/summary.md: tops by NCE and by peak efficiency
+  ▸ plot_geometry / plot_crossing / plot_dispersion   → cross-sections, field images, n_eff(lambda)
+  ▸ reprocess_run.py                                  → recompute loss / labels after a code or model change
+  ▸ cerenkov_run.py                                   → driven FDFD on each exported pump -> cerenkov.csv
+  ▸ nce_decomposition, guided_*, tm10_*               → loss-case and figure-of-merit studies
+  ▸ build_*_report.py                                 → PDF / Word reports in runs/
+
+VALIDATION (EMode):  validate_survey_loss_vs_gl04.py, _liu.py  ->  runs/gl04_validation.csv, liu_validation.csv
+TESTS (no EMode):    test_shg_physics, test_geometry, test_survey, test_plot_crossing; python -m emode_common.loss_model
+STUDY DRIVERS:       make_840_420_charts.py, dn_trace_report.py, tm10_near_tm00.py, cerenkov_*.py  (see section 3)
+```
+
 ## 4. How a survey run works
 
 `python survey.py <run_name> <config_module>` loops over the config's `GEOMETRIES`. **One geometry
@@ -334,6 +383,73 @@ efficiency** is the decision metric, and it inherits every assumption in
 peak.
 
 ## 8. Theory
+
+### 8.0 The physics on one page
+
+How one pump/SH pair becomes a number. Each box is expanded below (8.1-8.6) and in section 9 (the loss model).
+
+```
+PHYSICS OF ONE SURVEY RESULT      pump (ω) at 430-470 nm   ->   second harmonic (2ω) at 215-235 nm
+
+┌──────────────────────────────────────┐    ┌──────────────────────────────────────────────────────────────────────────────────┐
+│        SiO2 top clad                 │    │ 1  PHASE MATCHING  (a "crossing")                                                │
+│   ┌──────────────────────────┐       │    │ n_eff,pump(2λ) = Re n_eff,SH(λ): scan λ_SH and track each mode                   │
+│   │       ╱‾‾‾‾‾‾‾╲          │       │    │ by FIELD SIMILARITY. A sign change of  n_SH - n_pump  along a tracked pair       │
+│   │      ╱   AlN    ╲   y    │       │    │ is one crossing. (Raw mode index reshuffles with width -- never trust it.)       │
+│   │     ╱  (c // y)  ╲  ↑    │       │    └──────────────────────────────────────────────────────────────────────────────────┘
+│   └────┴──────────────┴─→ x──┘       │                                              ▼
+│        sapphire substrate            │    ┌──────────────────────────────────────────────────────────────────────────────────┐
+│                                      │    │ 2  SELECTION RULE                                                                │
+│ Pump mode (TM00 ...) and SH mode     │    │ pump x pump is x-even, so the SH mode must be x-even (class 0A, even m);         │
+│ overlap inside the AlN core.         │    │ an x-odd SH mode has zero overlap. Valid only for x-symmetric structures;        │
+│ The structure is mirror-symmetric    │    │ there is no vertical rule (the substrate breaks y-symmetry).                     │
+│ in x: the selection rule.            │    └──────────────────────────────────────────────────────────────────────────────────┘
+└──────────────────────────────────────┘                                              ▼
+                                            ┌──────────────────────────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────┐    │ 3  NONLINEAR DRIVE AND OVERLAP        (wurtzite 6mm tensor, c // y)              │
+│ SCREENS: applied to crossings        │    │ P_x = 2 ε₀ d15 Ex Ey     P_z = 2 ε₀ d15 Ez Ey                                    │
+│ between steps 1 and 3                │    │ P_y = ε₀ [ d31 (Ex² + Ez²) + d33 Ey² ]       AlN: d33 = 4.7 pm/V                 │
+│                                      │    │ O = integral over the core of  E_SH* . P_NL / ε₀  dA                             │
+│ - window/box mode: SH field has      │    │ NCE  η = (ω_SH ε₀ / 4)² |O|²     in %/W/cm²  (lossless; so it                    │
+│   not decayed at the window edge     │    │ ranks absorbing designs first -- do NOT pick designs by NCE alone)               │
+│   (lateral_edge_ratio > 0.02)        │    └──────────────────────────────────────────────────────────────────────────────────┘
+│ - SH n_eff below a cladding index    │                                              ▼
+│   = radiation, not a guided mode     │    ┌──────────────────────────────────────────────────────────────────────────────────┐
+│ - NCE below refine_min_nce_pct       │    │ 4  LOSS   (where the decision metric is made)                                    │
+│   is not refined                     │    │ pump  α_p = sidewall scattering + interface/sidewall absorption                  │
+└──────────────────────────────────────┘    │                 (+ bulk film loss in the as-grown reference case)                │
+                                            │    scattering: EMode volume-current method, σ 2.0 nm, Lc 50 nm                   │
+                                            │    absorption: 7 mechanisms (α0 + depth profile) integrated over the mode        │
+                                            │ SH    α_s = scattering + absorption + flat 100 dB/cm (an ASSUMPTION;             │
+                                            │                 your rule: 5-10 x the pump loss)                                 │
+                                            │ L_eff = e^(-α_s L/2) (e^(Δ L) - 1) / Δ,   Δ = α_s/2 - α_p                        │
+                                            │ L_opt = the L that maximises L_eff       (L_eff -> L when lossless)              │
+                                            └──────────────────────────────────────────────────────────────────────────────────┘
+                                                                                      ▼
+                                            ┌──────────────────────────────────────────────────────────────────────────────────┐
+                                            │ 5  RESULT        peak efficiency = η · L_eff,max²      [%/W]                     │
+                                            │ Biggest movers: SH loss assumption, pump-loss case, sidewall angle, d33          │
+                                            │ (ScAlN d33 is disputed: ~0 to 60 pm/V in the literature).                        │
+                                            └──────────────────────────────────────────────────────────────────────────────────┘
+
+ALTERNATIVE CHANNEL: Cerenkov (radiated SH) -- evaluated per pump by cerenkov_run.py; needs no guided SH match
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ condition:  n_region(λ_SH) > n_eff,pump in some region (substrate / top clad / side); the SH leaves at angle   │
+│    acos(n_eff,p / n_region).                                                                                   │
+│ The pump drives a polarisation sheet fixed at k_z = 2 β_p, so the SH cannot be a guided mode: it radiates at   │
+│    a constant rate per unit length.                                                                            │
+│ Driven 2D vector FDFD with PML (cerenkov_fdfd.py):  curl curl E - k0² eps E = k0² P_NL / ε₀  ->  κ_C in        │
+│    %/W/cm.                                                                                                     │
+│ P_SH(L) = κ_C P_p0² (1 - e^(-2 α_p L)) / (2 α_p): linear in L (guided SHG grows as L²).                        │
+│ Needs a bound pump and a nonlinear layer in a cladding whose SH index is close to n_eff,pump; an absorbing     │
+│    core kills it.                                                                                              │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+WHERE EACH PIECE LIVES
+  1, 2  survey.py (tracking, crossings, sh_bc)       3  emode_common/shg_physics.py, geometry.py (chi(2) map)
+  4     emode_common/loss_model.py, absorption_model.py, scattering_model.py, baseline.py
+  Cerenkov  cerenkov_fdfd.py, cerenkov_run.py          DETAIL: section 8 (equations), 9 (loss model), 11 (what to distrust)
+```
 
 ### 8.1 Nonlinear overlap and NCE
 
