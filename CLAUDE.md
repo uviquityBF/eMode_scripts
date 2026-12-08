@@ -64,15 +64,18 @@ loss-assumption notebook.
 
 ## Loss-model baseline (decided 2026-12-08)
 
-One absorption model is shared by `loss_studies` and the survey: the **GL03-matched canonical set**
-(7 mechanisms; Drive doc "Loss Model (9-2026, monarch) Summary & Results" > Actual Inputs Used), with
-**sidewall roughness σ = 2.0 nm** (Lc 50 nm; top/bottom 0.3 nm, 10 nm) in both. The Payne-Lacey
+One absorption model is shared by `loss_studies` and the survey: the **canonical set matched to GL03 post-anneal**
+(7 mechanisms, in `emode_common/baseline.py`), with **sidewall roughness σ = 1.0 nm** (Lc 50 nm; top/bottom 0.3 nm,
+10 nm) in both. **Corrected 2026-12-08:** the first version of this baseline was copied from the Nov deck table
+(σ = 2.0, α₀ as X/4), which does NOT reproduce the match; the real parameters came from a screenshot of the code
+that produced the Drive "Charts" sheet. Do not take baseline values from the deck or the Drive doc text. The Payne-Lacey
 calibration (`loss_studies/scattering_calibration.json`) is fit only on the common geometries
-(h ≤ 400, w ≤ 800 nm). Caveats you must not lose: the baseline matches GL03 post-anneal at 350 nm wide
-but predicts far less than GL04 as-grown for wide guides; the "anneal" effect on propagation loss is not separable from the re-polish in the GL03 data (450 nm slope 32.3 -> 20.0; per-device drops don't grow with length; no pre-anneal data at other wavelengths); the three sidewall mechanisms are unsupported placeholders; the
+(h ≤ 400, w ≤ 800 nm). Caveats you must not lose: the baseline reproduces GL03 post-anneal straight-guide loss across width
+(27.1 / 19.0 / 12.6 vs 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm; it is a tuned fit) but predicts far less than
+GL04 as-grown for wide guides; the "anneal" effect on propagation loss is not separable from the re-polish in the GL03 data (450 nm slope 32.3 -> 20.0; per-device drops don't grow with length; no pre-anneal data at other wavelengths); the three sidewall mechanisms are unsupported placeholders; the
 `loss_model.CASES` now holds three refit cases (`asgrown_gl04` / `gl03_best_inhouse` / `best_published_liu`; the old `gl04_*` presets live in `STALE_CASES`); the 100 dB/cm SH loss
-was inverted from device output under the old pump loss. Details: `shg_mode_survey/MANUAL.md` section 9.
-Survey runs solved at σ = 2.5 nm have different fingerprints and are not comparable with new runs.
+was inverted from device output under the old pump loss (re-check pending). Details: `shg_mode_survey/MANUAL.md` section 9.
+Survey runs solved at σ = 2.5 nm have different fingerprints and are not comparable with new runs (none has been re-solved at the corrected σ yet).
 
 ## Known gotchas (from hard-won troubleshooting — see `phase_matching_pipeline/reference/EMode_Troubleshooting_Log.md` for full detail)
 

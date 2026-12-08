@@ -430,7 +430,7 @@ The SHG survey reuses this folder's physics so the two never disagree:
   With no options set it reproduces the original survey numbers exactly.
 - The survey's pump-band absorption baseline (`survey_config.SETTINGS['pump_absorption_mechanisms']`)
   was switched on 2026-12-08 to the same GL03-matched canonical set as this folder, so the two models
-  now agree on absorption and on sidewall roughness (2.0 nm in both; section 10, item 1).
+  now agree on absorption and on sidewall roughness (1.0 nm in both; section 10, item 1).
 - The survey applies loss to **both** the pump (≈ 450 nm) and the SH (≈ 225 nm); this folder is
   TM00 at 450 nm only.
 
@@ -472,21 +472,22 @@ presets; regenerate after the loss-case decisions settle. `payne_lacey_explorer.
 
 ## 10. Known limitations and open items
 
-1. **Canonical absorption set (decided 2026-12-08): the values "matched to GL03".** They come from
-   the "Actual Inputs Used" block of the Drive doc *Loss Model (9-2026, monarch) Summary & Results*
-   (written there as `X/4`) and match the November loss deck: dislocations 2 500 dB/m, exp, L = 40 nm;
-   C 3 750, exp, 20; Si 2 500, exp, 20; O 5 000, exp, 20; oxidation ingress (sidewall) 5 000, exp,
-   20; sidewall contamination (Si) 3 750, **step**, 15; sidewall damage 0, exp, 50. Sidewall roughness
-   for this set is σ = 2.0 nm, Lc = 50 nm (top/bottom 0.3 nm, 10 nm). These are now the defaults in
-   `plot_loss_vs_dimensions.py` and in notebook Section 8 (which previously had σ = 2.5 nm).
-   **`shg_mode_survey/survey_config.py` was switched to the same set, and to σ = 2.0 nm, on 2026-12-08**
-   (it previously used an interface-only baseline: 2 000 exp/40, 3 500 step/50, 3 500 step/50, 5 000
-   step/50, with no sidewall terms, and σ = 2.5 nm), so both models now share one absorption model and
-   one roughness. Re-running the GL04 and Liu validations on the new settings showed the baseline matches
-   GL03 post-anneal at 350 nm wide (16.5 vs 20.0 ± 6.4 dB/cm) but predicts far less than GL04 as-grown
-   for wide guides (5.3 vs 25.4 dB/cm at 1200 nm), and that the November `gl04_*` loss-model presets no
-   longer apply. Note that the sidewall terms in this set are unsupported placeholders yet carry about
-   half of the absorption at w = 300 nm (details and risks: `../shg_mode_survey/MANUAL.md`, section 9).
+1. **Canonical absorption set (corrected 2026-12-08): the model as it stood when it was matched to GL03
+   post-anneal.** Source: a screenshot of the matching code, verified against the Drive sheet *Loss Model
+   (9-2026, monarch) Charts* (our model reproduces its columns to 0.2 dB/cm at h = 340, 380, 600 nm). Sidewall
+   σ = 1.0 nm, Lc = 50 nm (top/bottom 0.3 nm, 10 nm); dislocations exp 2 000 dB/m, L = 40 nm; C step 3 500, 50;
+   Si step 3 500, 50; O step 5 000, 50 (interface); oxidation ingress (sidewall) exp 2 000, 40; sidewall
+   contamination (Si) step 2 000, 40; sidewall damage 0. **Do not use the deck table or the Drive doc's "Actual Inputs
+   Used" text (σ 2.0, α₀ = X/4, exp, L 15-20): that is not the matched set** (it gave 31/17/7 dB/cm at 250/350/700 nm
+   against the measured 27.0/20.1/13.4). The set lives in `emode_common/baseline.py` and is the default in
+   `plot_loss_vs_dimensions.py`, notebook Section 8 and `shg_mode_survey/survey_config.py`.
+   Validation (survey geometry, h = 350 nm): 27.1 / 19.0 / 12.6 dB/cm at 250 / 350 / 700 nm vs GL03 post-anneal
+   27.0 / 20.1 / 13.4. It predicts far less than GL04 as-grown for wide guides (11.5 vs 25.4 dB/cm at 1200 nm) and
+   has no wavelength decrease; the November `gl04_*` loss-model presets no longer apply. Note that the sidewall
+   terms in this set are unsupported placeholders yet carry a large share of the absorption in narrow guides
+   (details and risks: `../shg_mode_survey/MANUAL.md`, section 9). The sweep's stored native scattering
+   (`loss_vs_dimensions_results.csv`) was solved at σ = 2.0 nm; the Payne-Lacey post-processing recomputes at the
+   configured σ, and a fresh sweep would be needed for native values at 1.0 nm.
 2. **Horizontal (top/bottom) scattering fails per-point for tall, narrow cores.** R² = 0.98 overall,
    but the calibrated model is 2–3× off EMode for `h ≥ 600 nm` at `w ≤ 400 nm`; the sidewall term
    stays within about ±20 % everywhere. Treat "total scatter" for that range with caution. Likely

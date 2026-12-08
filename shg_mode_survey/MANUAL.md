@@ -422,7 +422,7 @@ PHYSICS OF ONE SURVEY RESULT      pump (ω) at 430-470 nm   ->   second harmonic
 │ - NCE below refine_min_nce_pct       │    │ 4  LOSS   (where the decision metric is made)                                    │
 │   is not refined                     │    │ pump  α_p = sidewall scattering + interface/sidewall absorption                  │
 └──────────────────────────────────────┘    │                 (+ bulk film loss in the as-grown reference case)                │
-                                            │    scattering: EMode volume-current method, σ 2.0 nm, Lc 50 nm                   │
+                                            │    scattering: EMode volume-current method, σ 1.0 nm, Lc 50 nm                   │
                                             │    absorption: 7 mechanisms (α0 + depth profile) integrated over the mode        │
                                             │ SH    α_s = scattering + absorption + flat 100 dB/cm (an ASSUMPTION;             │
                                             │                 your rule: 5-10 x the pump loss)                                 │
@@ -553,7 +553,7 @@ part of the project. Full detail and the physics of each term:
 
 | Term | Pump (~450 nm) | SH (~225 nm) |
 |---|---|---|
-| Roughness scattering | EMode-native `em.scattering()` (σ = 2.0 nm sidewall since 2026-12-08, was 2.5; 0.3 nm top/bottom; Lc 50 / 10 nm) | same, on the SH mode |
+| Roughness scattering | EMode-native `em.scattering()` (σ = 1.0 nm sidewall since 2026-12-08, was 2.5; 0.3 nm top/bottom; Lc 50 / 10 nm) | same, on the SH mode |
 | Interface / sidewall absorption | post-processed `absorption_model` mechanisms (`pump_absorption_mechanisms`) | none (`sh_absorption_mechanisms = []`) |
 | Bulk absorption of strip/shell materials | — | from fitted n,k: TiO₂, SiNx, ScAlN (Bäumler fit, extrapolated), confinement-weighted |
 | AlN's own SH absorption | — | **flat 100 dB/cm, confinement-weighted** (an empirical calibration, range 15–680 dB/cm) |
@@ -573,78 +573,79 @@ part of the project. Full detail and the physics of each term:
   literature trend is steeper (≈ λ⁻⁴). The TM04 / TM00 loss ratio is 9× at Lc = 2 nm, 4× at 10 nm,
   2× at 50 nm, so a 5–10× SH/pump ratio needs a short correlation length.
 
-**Pump absorption baseline (changed 2026-12-08).** `survey_config.py` now carries the same
-**GL03-matched, canonical absorption set** as `loss_studies` (seven mechanisms, four at the growth
-interface and three at the sidewalls). Before this the survey used an older interface-only baseline.
-Sidewall roughness also changed from 2.5 to 2.0 nm. Absorption mechanisms are not in the geometry
-fingerprint but **roughness is**, so every geometry now has a new fingerprint: runs solved earlier are kept
-but never resumed, and a re-run solves everything again. **Existing reports and `reprocess_run.py` outputs
-describe the old baseline until rebuilt.**
+**Pump absorption baseline (set 2026-12-08, corrected the same day).** `survey_config.py` carries the same
+canonical set as `loss_studies` (`emode_common/baseline.py`): the model **as it stood when it was matched to the
+GL03 post-anneal straight-guide losses** (Drive sheet "Loss Model (9-2026, monarch) Charts"). Seven mechanisms
+(four at the growth interface, three at the sidewalls) and **sidewall roughness σ = 1.0 nm** (Lc 50 nm; top/bottom
+0.3 nm, 10 nm). The first 2026-12-08 version was copied from the deck table (σ = 2.0 nm, α₀ written as X/4); it does
+not reproduce the match (it gave 31 / 17 / 7 dB/cm at 250 / 350 / 700 nm against the measured 27.0 / 20.1 / 13.4)
+and was replaced. The recovered values (read from a screenshot of the matching code, and checked against the
+sheet's model columns to within 0.2 dB/cm at h = 340, 380 and 600 nm) are: dislocations exp 2 000 dB/m, L 40;
+C step 3 500, L 50; Si step 3 500, L 50; O step 5 000, L 50 (the four interface terms); oxidation ingress exp
+2 000, L 40; sidewall contamination step 2 000, L 40; sidewall damage 0, L 50. Before 2026-12-08 the survey used
+the same four interface terms with no sidewall terms and σ = 2.5 nm. Roughness is in the geometry fingerprint,
+the absorption list is not: runs solved earlier are kept but never resumed. **Existing survey runs and
+`reprocess_run.py` outputs describe the old baseline until re-solved.**
 
-**Validation after the switch (run 2026-12-08: new absorption set, σ = 2.0 nm; GL04 12 cases and Liu 4
-cases, all solved).** Predicted vs measured loss, dB/cm. Measured GL04 450 nm values are straight-guide
-totals minus an assumed 14.5 dB coupling over 0.3 cm; the slopes are the 2026-11-17 cutback fits. The
-"old" column is the 2026-11-03 baseline at σ = 2.5 nm.
+**Validation of the corrected baseline** (2026-12-08; EMode, h = 350 nm ridge, TM00; `validate_survey_loss_vs_gl04.py`,
+`validate_dense_loss_curves.py`, `validate_survey_loss_vs_liu.py`). Predicted vs measured loss, dB/cm. The
+widths are the bottom width of the ridge (`w_core`).
 
-| GL04, 450 nm, by width | measured | old | **new** (scat + abs) |
+| 450 nm, by width | GL03 post-anneal (straight, 13 dB coupling assumed) | **model** (scat + abs) | GL04 as-grown (straight, 14.5 dB coupling) |
 |---|---|---|---|
-| 250 nm | 29.5 | 39.6 | **31.1** (17.4 + 13.8) |
-| 350 nm | 27.9 | 23.1 | **16.5** (7.3 + 9.1) |
-| 700 nm | 25.7 | 12.9 | **6.7** (1.1 + 5.6) |
-| 1200 nm | 25.4 | 11.5 | **5.3** (0.3 + 5.0) |
+| 250 nm | 27.0 | **27.1** (4.4 + 22.7) | 29.5 |
+| 350 nm | 20.1 | **19.0** (1.9 + 17.2) | 27.9 |
+| 700 nm | 13.4 | **12.6** (0.3 + 12.2) | 25.7 |
+| 1200 nm | 14.4 | **11.5** (0.1 + 11.3) | 25.4 |
 
-| GL04, 350 nm wide | measured | old | **new** |
-|---|---|---|---|
-| 450 nm | 26.0 ± 4.2 | 23.1 | **16.5** |
-| 532 nm | 17.3 ± 4.6 | 22.5 | **16.3** |
-| 635 nm | 7.8 ± 3.7 | 21.2 | **15.6** |
+| 350 nm wide, by wavelength | GL04 cutback slope | **model** |
+|---|---|---|
+| 450 nm | 26.0 ± 4.2 | **19.0** |
+| 532 nm | 17.3 ± 4.6 | **20.1** |
+| 635 nm | 7.8 ± 3.7 | **20.7** |
 
-| Liu 2018 (single-crystal MOCVD AlN) | Liu measured | old | **new** (scat + abs) |
-|---|---|---|---|
-| TE 390 nm, 800 nm wide | 8.0 | 17.6 (2.2×) | **11.2** (1.4×) |
-| TE 455 nm, 800 nm wide | 3.5 | 17.3 (4.9×) | **11.0** (3.1×) |
-| TE 390 nm, 400 nm wide | 20.2 | 106 (5.3×) | **71.0** (3.5×) |
-| TM 390 nm, 600 nm wide | 9.6 | 8.4 (0.9×) | **5.6** (0.6×) |
+| Liu 2018 (single-crystal MOCVD AlN) | measured | **model** (scat + abs) |
+|---|---|---|
+| TE 390 nm, 800 nm wide | 8.0 | **11.0** (1.4×) |
+| TE 455 nm, 800 nm wide | 3.5 | **11.5** (3.3×) |
+| TE 390 nm, 400 nm wide | 20.2 | **41.9** (2.1×) |
+| TM 390 nm, 600 nm wide | 9.6 | **7.1** (0.7×) |
 
 What this shows:
 
-1. σ = 2.0 nm lowers EMode's sidewall scattering to 0.64–0.69× (the σ² scaling), and the new absorption
-   set lowers the absorption for guides wider than about 300 nm (×0.78 at 350 nm, ×0.45 at 1200 nm; the old
-   set was nearly width-independent).
-2. At 350 nm wide the new total is 16.5 dB/cm: within about 0.5σ of **GL03 post-anneal** (20.0 ± 6.4),
-   which is what the set was tuned to, but about 2.3σ **below GL04 as-grown** (26.0 ± 4.2), an
-   unannealed and different lot.
-3. For wide guides the model gives about a fifth of the measured GL04 floor (5.3 vs 25.4 dB/cm).
-4. The measured fall with wavelength (26 → 7.8 dB/cm, 450 → 635 nm) is still not reproduced (model
-   16.5 → 15.6); that needs the `absorption_lambda` exponent.
-5. Against the published low-loss Liu devices the model is now closer (over-predicting by 1.4–3.5×
-   instead of 2.2–5.3×) but under-predicts the TM case. The model therefore sits **between** a good
-   published device and our as-grown GL04.
-6. **The `gl04_*` presets cannot be reused as they are.** An indicative 3-parameter refit of the new
-   baseline to the seven GL04 numbers fits poorly (χ² ≈ 143, against 0.44 for the old baseline, which
-   reproduces the November refit), because the width trend of the new absorption is wrong for a flat floor.
+1. The baseline reproduces **GL03 post-anneal** across width: 27.1 / 19.0 / 12.6 against 27.0 / 20.1 / 13.4 at
+   250 / 350 / 700 nm (the 1200 nm point, 14.4, is under-predicted at 11.5). This is the set the model was tuned
+   on, so it is a fit, not a test.
+2. It is **far below GL04 as-grown** for every width wider than the narrowest: GL04 is nearly width-independent
+   (≈ 25–30 dB/cm); the baseline falls from 27 to 11 dB/cm. One parameter set does not describe both lots.
+3. The model has **no wavelength decrease** (19.0 → 20.7 dB/cm, 450 → 635 nm; the absorption terms rise slightly
+   with wavelength through the step-profile overlap), whereas GL04 falls 26 → 7.8. That needs the
+   `absorption_lambda` exponent or the bulk film term (case `asgrown_gl04`).
+4. Against the published low-loss Liu devices the baseline over-predicts the TE points by 1.4–3.3× and
+   under-predicts the TM point (0.7×): it sits between a good published device and our as-grown GL04.
+5. The `gl04_*` presets from November were fit to a different baseline (σ = 2.5 nm, interface-only) and cannot be reused;
+   the reference cases below were refit on this one.
 
-**Risks of treating the baseline as an "annealed GL03" model** (estimates marked ≈ are scaled from stored
-values, not re-run):
+**Risks of treating the baseline as an "annealed GL03" model:**
 
-- *What the GL03 anneal comparison does and does not show.* GL03 is the only annealed lot and our best in-house material (450 nm slope 32.3 -> 20.0 dB/cm after anneal; device id5.2 excluded as known defective). Per-device drops do not grow with length, the re-polish was done in the same step, and only post-anneal data exist at other wavelengths, so the drop cannot be attributed to the anneal alone and no before/after wavelength comparison is possible.
-- *The width trend comes from placeholders.* In the new set the three sidewall mechanisms have no
-  literature support, yet they supply about 50 % of the absorption at w = 300 nm and 35 % at w = 400 nm
-  (12 % at 700 nm). Only the C and O terms are literature-anchored (≈ a third of the absorption at
-  w = 400 nm). The good GL03 match is therefore a tuned fit and may not transfer to the rib, loaded or
-  hybrid families, where the sidewall exposure differs.
-- *Optimistic for as-grown material and wide guides*, and flat in wavelength (items 2–4).
-- *The SH calibration drifts.* The 100 dB/cm SH loss was inverted from measured device output using the
-  pump loss of the time. Re-doing that inversion for the ridge h = 350, w = 500, TM00 → TM04 device
-  (the stored peak 1.22×10⁻² %/W was reproduced exactly as a check) with the new pump loss
-  (≈ 9.3 dB/cm vs 15.8) needs about **25–29 % more SH loss** (e.g. 224 → 280 dB/cm at 30 % coupling,
-  20 nW), the SH/pump loss ratio moves from 6.4× to ≈ 10× (the edge of the 5–10× working rule), and the
-  forward prediction at 30 % coupling rises from ≈ 100 nW to ≈ 156 nW. Modelled efficiencies for the
-  ridge are therefore ≈ 1.5× higher than before.
-- *Mixed provenance.* Existing survey runs were solved at σ = 2.5 nm with the old absorption set.
-  Absorption can be refreshed with `reprocess_run.py`, but scattering cannot; reports, charts and the
-  spreadsheet that embed the old model's predictions (Literature_Loss_Report, loss_overview chart, the
-  Liu "×N" labels, aln_loss_report) describe the old baseline until rebuilt.
+- *What the GL03 anneal comparison does and does not show.* GL03 is the only annealed lot and our best in-house
+  material (450 nm slope 32.3 → 20.0 dB/cm after anneal; device id5.2 excluded as known defective). Per-device
+  drops do not grow with length, the re-polish was done in the same step, and only post-anneal data exist at
+  other wavelengths, so the drop cannot be attributed to the anneal alone and no before/after wavelength
+  comparison is possible.
+- *The width trend comes from placeholders.* Only the C and O interface terms have literature anchors. Si
+  impurities and the three sidewall mechanisms are engineering placeholders, yet the sidewall terms supply a
+  large share of the absorption in narrow guides. The match is a tuned fit and may not transfer to the rib,
+  loaded or hybrid families, where the sidewall exposure differs.
+- *Optimistic for as-grown material and wide guides*, and flat in wavelength (items 2-3).
+- *The SH calibration needs re-checking.* The flat 100 dB/cm SH loss was inverted from measured device output using the
+  pump loss of the time (≈ 15.8 dB/cm for the ridge h = 350, w = 500, TM00 → TM04 device). The corrected baseline gives
+  14.5 dB/cm there, so the drift is small, but the inversion has not been redone; treat 100 dB/cm as an assumption (rule:
+  SH loss = 5-10× pump).
+- *Mixed provenance.* Existing survey runs were solved at σ = 2.5 nm with the old absorption set. Absorption can
+  be refreshed with `reprocess_run.py`, but scattering cannot; reports, charts and the spreadsheet that embed the
+  old model's predictions (Literature_Loss_Report, loss_overview chart, the Liu "×N" labels, aln_loss_report)
+  describe the old baseline until rebuilt.
 
 **The three reference loss cases (2026-12-08).** `loss_model.CASES` now holds three named pump-band
 cases, each an EMode-free fit to measured data (SH-band loss is untouched; set it separately,
@@ -652,16 +653,16 @@ e.g. as 5-10x pump):
 
 | Case | Anchor | Settings |
 |---|---|---|
-| `asgrown_gl04` (pessimistic) | GL04 as-grown: ~25 dB/cm, nearly width-independent (7 points, χ² = 0.37) | scattering ×0, absorption ×0.66, bulk film loss C = 22.9 dB/cm · Γ_core, shared wavelength exponent p = 3.24. `asgrown_gl04_scat_hi` allows scattering ×0.3 (still χ² < 1.4). |
-| `gl03_best_inhouse` (central) | GL03 post-anneal 20.0 ± 6.4 dB/cm at 350 nm, 450 nm: the best material made in-house (name does not claim the anneal caused it) | the baseline unchanged (16.5 dB/cm there) |
-| `best_published_liu` (optimistic) | Liu 2018 TE points | baseline ×0.40 on scattering and absorption (model/measured 0.56 / 1.26 / 1.41; the TM point stays under-predicted at 0.24) |
+| `asgrown_gl04` (pessimistic) | GL04 as-grown: ~25 dB/cm, nearly width-independent (7 points, χ² = 0.33) | scattering ×0, absorption ×0.50, bulk film loss C = 20.4 dB/cm · Γ_core, shared wavelength exponent p = 3.29. `asgrown_gl04_scat_hi` allows scattering ×0.3 (absorption ×0.39, C 21.6; still χ² < 1.4). |
+| `gl03_best_inhouse` (central) | GL03 post-anneal straight-guide loss 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm (and the 350 nm cutback slope 20.0 ± 6.4): the best material made in-house (name does not claim the anneal caused it) | the baseline unchanged (27.1 / 19.0 / 12.6 dB/cm there) |
+| `best_published_liu` (optimistic) | Liu 2018 TE points | baseline ×0.47 on scattering and absorption (model/measured 0.65 / 1.56 / 0.98; the TM point stays under-predicted at 0.35) |
 
 Why `asgrown_gl04` needed a new term: GL04 loss is flat in width, while the baseline is
-sidewall-dominated (31 dB/cm at w = 250 nm, 5 at 1200 nm), and no rescaling of scattering,
-absorption and exponent reproduces it (χ² ≈ 143). The bulk film loss term (formerly `volume_scattering`; it already existed in
+localised (27 dB/cm at w = 250 nm, 11 at 1200 nm), and rescaling scattering, absorption and a wavelength exponent alone
+does not reproduce it (χ² ≈ 61 for the best 3-parameter fit). The bulk film loss term (formerly `volume_scattering`; it already existed in
 `loss_model`, off by default) is weighted by core power, so it is nearly width-independent; with it the
 fit works. **Logging.** Since 2026-12-08 the survey writes three separate pump loss columns -- `pump_scattering_dB_per_m` (sidewall only), `pump_absorption_dB_per_m` (localized absorption mechanisms + bulk material terms) and `pump_bulk_film_loss_dB_per_m` -- and the same three for SH (`sh_bulk_film_loss_dB_per_m`); `pump_modes.csv` has `bulk_film_loss_dB_per_m`. The column is 0 unless `loss_model` enables `bulk_film_loss` (only the `asgrown_gl04*` cases do). Total loss = scattering + absorption + bulk film. Every script that sums losses (`nce_decomposition`, `extract_subfigure_data`, `tm10_near_tm00`, `guided_loss_cases`, `guided_sh_loss_ratio`, `guided_sh_loss_literature`, `build_aln_loss_report`) adds the bulk film columns when present (missing = 0, so older runs are unchanged); `summarize_run` lists them. Any new script that totals loss must do the same. Caveats: the flatness rests on the assumed 14.5 ± 1 dB coupling loss; the data constrain
-the sidewall scattering only to ≲ 0.4 of the baseline; the 450/532/635 nm slopes fix only the combined wavelength slope: absorption and bulk-film exponents are degenerate (p_abs 0→6 with p_vol 5.4→2.6 all give χ² 0.36–0.84), so the shared p = 3.24 is one point on that line; the bulk term could equally be uniform defect absorption as film scattering. The
+the sidewall scattering only to ≲ 0.5 of the baseline; the 450/532/635 nm slopes fix only the combined wavelength slope: absorption and bulk-film exponents are degenerate (p_abs 0→6 with p_vol 6.6→2.4 all give χ² 0.33–1.2), so the shared p = 3.29 is one point on that line; the bulk term could equally be uniform defect absorption as film scattering. The
 anneal effect itself: GL03 450 nm slope fell 32.3 → 20.0 dB/cm (id5.2 excluded: known defective device),
 but the paired per-device total drops do not grow with length and the re-polish was done in the same step;
 no pre-anneal data exist at 532/635 nm, so it can't be checked there.
