@@ -51,45 +51,45 @@ def notes(sl, text):
 
 
 # 1 ---------------------------------------------------------------- baseline
-s = slide('Loss model: canonical inputs (decided 2026-12-08)', 'One baseline shared by the loss-vs-dimensions study and the SHG survey')
+s = slide('Loss model: canonical inputs', 'The model as matched to GL03 post-anneal; one baseline shared by the loss study and the SHG survey')
 table(s, 0.6, 1.75, 7.2, [
     ['Mechanism', 'Where', 'α₀ [dB/m]', 'L [nm]'],
-    ['Dislocations', 'growth interface', '2,500', '40'],
-    ['C impurities', 'growth interface', '3,750', '20'],
-    ['Si impurities', 'growth interface', '2,500', '20'],
-    ['O impurities', 'growth interface', '5,000', '20'],
-    ['Oxidation ingress', 'sidewall', '5,000', '20'],
-    ['Sidewall contamination (Si)', 'sidewall', '3,750 (step)', '15'],
-    ['Sidewall damage', 'sidewall', '0', '50'],
+    ['Dislocations', 'growth interface, exp', '2,000', '40'],
+    ['C impurities', 'growth interface, step', '3,500', '50'],
+    ['Si impurities', 'growth interface, step', '3,500', '50'],
+    ['O impurities', 'growth interface, step', '5,000', '50'],
+    ['Oxidation ingress', 'sidewall, exp', '2,000', '40'],
+    ['Sidewall contamination (Si)', 'sidewall, step', '2,000', '40'],
+    ['Sidewall damage', 'sidewall, exp', '0', '50'],
 ], [2.7, 1.9, 1.5, 1.1], size=13)
 tb(s, 8.2, 1.7, 4.6, 5, [
     ('Scattering', {'bold': True, 'color': NAVY}),
-    'Sidewall σ = 2.0 nm, Lc = 50 nm (was 2.5 nm). Top/bottom σ = 0.3 nm, Lc = 10 nm.',
+    'Sidewall σ = 1.0 nm, Lc = 50 nm (survey runs to date: 2.5 nm). Top/bottom σ = 0.3 nm, Lc = 10 nm.',
     'EMode volume-current scattering; Payne-Lacey-adapted model calibrated to it (×0.859 sidewall, ×1.309 top/bottom), fit only on h ≤ 400, w ≤ 800 nm.',
     ('Absorption', {'bold': True, 'color': NAVY}),
-    'Set tuned to match GL03 post-anneal width dependence (16.5 dB/cm at 350 nm wide, 450 nm; measured 20.0 ± 6.4).',
+    'Tuned to GL03 post-anneal straight-guide loss vs width: model 27.1 / 19.0 / 12.6 vs measured 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm.',
     ('Literature support', {'bold': True, 'color': NAVY}),
-    'Only C and O terms are anchored. Si, oxidation, sidewall contamination and sidewall damage are placeholders and supply ~50 % of absorption at w = 300 nm.',
+    'Only C and O terms are anchored. Si, oxidation, sidewall contamination and sidewall damage are placeholders.',
 ], size=14)
 tb(s, 0.6, 5.2, 7.2, 1.6, [
-    'Matches GL03 post-anneal at 350 nm. Predicts far less than GL04 as-grown for wide guides (5.3 vs 25.4 dB/cm at 1200 nm); no single parameter set reproduces both lots, so each reference case is anchored to its own data (next slide).',
+    'A tuned fit to one lot. Predicts far less than GL04 as-grown for wide guides (11.5 vs 25.4 dB/cm at 1200 nm); no single parameter set reproduces both lots, so each reference case is anchored to its own data (next slide).',
 ], size=14, color=GREY)
-notes(s, 'Source: emode_common/baseline.py (single definition). Validation 2026-12-08, shg_mode_survey/MANUAL.md section 9.')
+notes(s, 'Source: emode_common/baseline.py (single definition), recovered from the code that produced the Charts sheet. NOT the deck table values (sigma 2.0, X/4). Validation 2026-12-08, shg_mode_survey/MANUAL.md section 9.')
 
 # 2 ---------------------------------------------------------------- three cases
 s = slide('Three reference pump-loss cases', 'Report results under all three; none is "the" answer')
 table(s, 0.6, 1.8, 12.1, [
     ['Case', 'Role', 'Anchor data', 'Settings relative to baseline'],
-    ['asgrown_gl04', 'pessimistic', 'GL04 as-grown: ~25 dB/cm at 450 nm, nearly independent of width (7 points, χ² = 0.37)',
-     'scattering ×0; absorption ×0.66; plus bulk film loss C = 22.9 dB/cm·Γ_core; shared wavelength exponent p = 3.24'],
-    ['gl03_best_inhouse', 'central', 'GL03 post-anneal: 20.0 ± 6.4 dB/cm (350 nm wide, 450 nm). Best material made in-house',
-     'baseline unchanged (16.5 dB/cm there)'],
+    ['asgrown_gl04', 'pessimistic', 'GL04 as-grown: ~25 dB/cm at 450 nm, nearly independent of width (7 points, χ² = 0.33)',
+     'scattering ×0; absorption ×0.50; plus bulk film loss C = 20.4 dB/cm·Γ_core; shared wavelength exponent p = 3.29'],
+    ['gl03_best_inhouse', 'central', 'GL03 post-anneal straight guides: 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm (cutback slope 20.0 ± 6.4 at 350 nm). Best material made in-house',
+     'baseline unchanged (27.1 / 19.0 / 12.6 dB/cm there)'],
     ['best_published_liu', 'optimistic', 'Liu 2018 single-crystal MOCVD AlN, TE points',
-     'scattering ×0.40 and absorption ×0.40 (model/measured 0.56 / 1.26 / 1.41; TM point still under-predicted, 0.24)'],
+     'scattering ×0.47 and absorption ×0.47 (model/measured 0.65 / 1.56 / 0.98; TM point still under-predicted, 0.35)'],
 ], [2.4, 1.4, 4.3, 4.0], size=13, rowh=0.9)
 tb(s, 0.6, 5.5, 12.1, 1.4, [
     'Name choice: gl03_best_inhouse describes the material, not a cause. It does not claim the anneal produced the improvement.',
-    'asgrown_gl04 depends on the assumed 14.5 ± 1 dB fibre-chip coupling loss subtracted from straight-guide totals, and bounds sidewall scattering to ≲ 0.4 × baseline (variant asgrown_gl04_scat_hi allows ×0.3).',
+    'asgrown_gl04 depends on the assumed 14.5 ± 1 dB fibre-chip coupling loss subtracted from straight-guide totals, and bounds sidewall scattering to ≲ 0.5 × baseline (variant asgrown_gl04_scat_hi allows ×0.3).',
 ], size=14, color=GREY)
 notes(s, 'Defined in emode_common/loss_model.py CASES. The old gl04_* presets are in STALE_CASES.')
 
@@ -97,19 +97,19 @@ notes(s, 'Defined in emode_common/loss_model.py CASES. The old gl04_* presets ar
 s = slide('How each case compares with GL04 measurements', 'Predicted total pump loss [dB/cm] (TM00, h = 350 nm, no refit of geometry)')
 table(s, 0.6, 1.8, 12.1, [
     ['GL04 as-grown', 'measured', 'asgrown_gl04', 'gl03_best_inhouse', 'best_published_liu'],
-    ['450 nm, w = 250 nm', '29.5', '29.6', '31.1', '12.5'],
-    ['450 nm, w = 350 nm', '27.9', '27.5', '16.5', '6.6'],
-    ['450 nm, w = 700 nm', '25.7', '25.8', '6.7', '2.7'],
-    ['450 nm, w = 1200 nm', '25.4', '25.5', '5.3', '2.1'],
-    ['w = 350 nm, 450 nm (cutback slope)', '26.0 ± 4.2', '27.5', '16.5', '6.6'],
-    ['w = 350 nm, 532 nm (cutback slope)', '17.3 ± 4.6', '15.9', '16.3', '6.5'],
-    ['w = 350 nm, 635 nm (cutback slope)', '7.8 ± 3.7', '8.6', '15.6', '6.3'],
+    ['450 nm, w = 250 nm', '29.5', '29.6', '27.1', '12.7'],
+    ['450 nm, w = 350 nm', '27.9', '27.7', '19.0', '8.9'],
+    ['450 nm, w = 700 nm', '25.7', '25.8', '12.6', '5.9'],
+    ['450 nm, w = 1200 nm', '25.4', '25.4', '11.5', '5.4'],
+    ['w = 350 nm, 450 nm (cutback slope)', '26.0 ± 4.2', '27.7', '19.0', '8.9'],
+    ['w = 350 nm, 532 nm (cutback slope)', '17.3 ± 4.6', '15.9', '20.1', '9.5'],
+    ['w = 350 nm, 635 nm (cutback slope)', '7.8 ± 3.7', '8.6', '20.7', '9.7'],
 ], [4.1, 1.8, 2.0, 2.2, 2.0], size=14, rowh=0.46)
 tb(s, 0.6, 5.6, 12.1, 1.3, [
-    'The central (GL03) case under-predicts GL04 by up to 5× for wide guides and has no wavelength trend (16.5 → 15.6 dB/cm, 450 → 635 nm). GL04 is a different, unannealed lot, so this is a statement about material quality, not a model failure.',
+    'The central (GL03) case under-predicts GL04 by up to 2× for wide guides and has no wavelength decrease (19.0 → 20.7 dB/cm, 450 → 635 nm; GL04 falls 26 → 7.8). GL04 is a different, unannealed lot, so this is a statement about material quality, not a model failure. Against GL03 itself the central case gives 27.1 / 19.0 / 12.6 vs measured 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm.',
     'Widths 250-1200 nm use measured totals minus an assumed 14.5 dB coupling over 0.3 cm.',
 ], size=14, color=GREY)
-notes(s, 'Computed with loss_model.rescale_baseline_totals on runs/gl04_validation.csv (new baseline, sigma 2.0). The Runner notebook section F reproduces this table.')
+notes(s, 'Computed with loss_model.rescale_baseline_totals on runs/gl04_validation.csv (corrected baseline, sigma 1.0). The Runner notebook section F reproduces this table.')
 
 # 4 ---------------------------------------------------------------- GL03
 s = slide('GL03 post-anneal: why it is the central case', 'Our best in-house material; what the pre/post comparison does and does not establish')
@@ -118,7 +118,7 @@ tb(s, 0.6, 1.8, 6.0, 5, [
     'Slope 32.3 ± 7.2 dB/cm before, 20.0 ± 6.4 dB/cm after anneal.',
     'Device id5.2 is known to be defective and is always excluded.',
     ('Used as', {'bold': True, 'color': NAVY}),
-    'Anchor for the absorption set (width dependence tuned to match) and the central reference case.',
+    'Straight-guide loss vs width (27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm, assuming 13 dB coupling) is what the absorption set was tuned to; it is the central reference case.',
 ], size=16)
 tb(s, 6.9, 1.8, 5.9, 5, [
     ('What the data say, factually', {'bold': True, 'color': NAVY}),
@@ -126,7 +126,7 @@ tb(s, 6.9, 1.8, 5.9, 5, [
     'The re-polish was done in the same step as the anneal, so the drop cannot be attributed to the anneal alone.',
     'Only post-anneal data exist at other wavelengths: no before/after wavelength comparison is possible.',
     ('Consequence for the model', {'bold': True, 'color': NAVY}),
-    'The central case is "best material we have made", not "annealed material". Its flat wavelength trend (16.5 → 15.6 dB/cm, 450 → 635 nm) is not measured data.',
+    'The central case is "best material we have made", not "annealed material". Its flat wavelength trend (19.0 → 20.7 dB/cm, 450 → 635 nm) is a model result, not measured data.',
 ], size=16)
 notes(s, 'Wording agreed with Brent 2026-12-08: not described as weak or unproven; stated as these three facts.')
 
@@ -153,15 +153,15 @@ s = slide('SH-band loss and the status of existing results', 'The SH loss is an 
 tb(s, 0.6, 1.8, 6.0, 5, [
     ('SH loss', {'bold': True, 'color': NAVY}),
     'Not measured. Working rule: SH loss = 5-10 × pump loss (scattering rises ~1/λ² to 1/λ³ toward the UV). The flat 100 dB/cm term was an empirical calibration and is now reported as a sensitivity.',
-    'Re-inverting the 100 dB/cm calibration for the ridge device (h 350, w 500, TM00→TM04) under the new pump loss (≈ 9.3 vs 15.8 dB/cm) needs ≈ 25-29 % more SH loss; the SH/pump ratio moves from 6.4× to ≈ 10×.',
+    'The 100 dB/cm calibration was inverted under the earlier pump loss (≈ 15.8 dB/cm for the ridge device h 350, w 500). The corrected baseline gives 14.5 dB/cm there, so the drift is small; the inversion is to be redone.',
     'AlN\'s own ellipsometry k was rejected (implies ~10⁵ dB/cm).',
 ], size=15)
 tb(s, 6.9, 1.8, 5.9, 5, [
     ('Vintage of results', {'bold': True, 'color': NAVY}),
-    'All survey runs to date were solved at σ = 2.5 nm with the older absorption set. Their peak-efficiency numbers, the 19.6 dB/cm ridge pump loss, the 5.4× ratio and the 1.6× / 10.8× SH-loss penalties are old-baseline values.',
-    'Fields, indices and lossless NCE are unaffected. Absorption can be refreshed from stored fields; scattering needs a re-solve at σ = 2.0 nm.',
+    'All survey runs to date were solved at σ = 2.5 nm with the older absorption set. Their peak-efficiency numbers, the 19.6 dB/cm ridge pump loss, the 5.4× ratio and the 1.6× / 10.8× SH-loss penalties are old-baseline values and need recomputing.',
+    'Fields, indices and lossless NCE are unaffected. Absorption can be refreshed from stored fields; scattering needs a re-solve at σ = 1.0 nm.',
     ('Next', {'bold': True, 'color': NAVY}),
-    'Ridge benchmark under the three cases with SH loss at 5× and 10× pump; then re-solve the campaign at σ = 2.0 nm.',
+    'Ridge benchmark under the three cases with SH loss at 5× and 10× pump; then re-solve the campaign at σ = 1.0 nm.',
 ], size=15)
 notes(s, 'Run index with vintage per run: shg_mode_survey/runs/RUNS_INDEX.md.')
 
