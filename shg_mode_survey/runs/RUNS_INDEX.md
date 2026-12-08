@@ -9,6 +9,7 @@ Regenerate with `python make_runs_index.py` (no EMode needed). Study rows are ex
 - **Vintage.** Runs finished before 2026-12-08 were solved with the old loss baseline (sidewall sigma 2.5 nm, old absorption set). Their guided-mode losses are not comparable with new runs; fields, indices and NCE are unaffected. `python reprocess_run.py <run>` recomputes losses from stored fields (see `MANUAL.md` section 9).
 - `exports/` and `traces/` are **not synced by git**: a fresh clone/pull has the tables (`*.csv`, `progress.log`) but not the field data, so field plots, Cerenkov re-solves and `reprocess_run.py` only work on the machine that ran the solve.
 - Loose reports in `runs/` (`*.pdf`, loss-case CSVs, `gl04_/liu_validation*`) are products of the post-processing scripts; see `MANUAL.md` section 3.
+- Early trial runs from 2026-10-03 (`trial3`, `trial_grid`, `trial_grid_pumps`, `wide_window`, ~530 MB, superseded) were moved to `../runs_archive/` on 2026-12-08; that folder is gitignored and local to the laptop.
 
 | Study | Run folder | What it is | Family | Geometries ok | Crossings | Size here | Last solved | Loss vintage |
 |---|---|---|---|---|---|---|---|---|
@@ -43,7 +44,3 @@ Regenerate with `python make_runs_index.py` (no EMode needed). Study rows are ex
 | archival | `pedestal1` | first (mislabelled) "hybrid" = AlN on SiN pedestal. Do not re-run | pedestal | 6/6 | 2290 | 3 MB | 2026-10-05 | old (sigma 2.5) |
 | archival | `pedestal_sweep1` | pedestal sweep. Do not re-run | pedestal | 24/24 | 12442 | 18 MB | 2026-10-06 | old (sigma 2.5) |
 | archival | `pedestal_vertical1` | pedestal vertical sweep. Do not re-run | pedestal | 22/22 | 8814 | 13 MB | 2026-10-10 | old (sigma 2.5) |
-| early dev | `trial3` | first trial run, 2026-10-03; no geometries.csv | - | - | - | 18 MB | 2026-10-19 | old, unindexed |
-| early dev | `trial_grid` | first grid trial, 2026-10-03; later runs superseded it | - | - | - | 349 MB | 2026-10-19 | old, unindexed |
-| early dev | `trial_grid_pumps` | pump-only trial grid, 2026-10-03 | - | - | - | 95 MB | 2026-10-19 | old, unindexed |
-| early dev | `wide_window` | window-size trial, 2026-10-03 | - | - | - | 67 MB | 2026-10-19 | old, unindexed |

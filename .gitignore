@@ -30,3 +30,6 @@ shg_mode_survey/literature/*.pdf
 
 # editable-install metadata for the shared emode_common package (pip install -e .)
 *.egg-info/
+
+# archived early trial runs (2026-10-03), moved out of runs/ 2026-12-08; large, local only
+shg_mode_survey/runs_archive/

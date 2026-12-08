@@ -47,10 +47,6 @@ PURPOSE = {
     'pedestal1': ('archival', 'first (mislabelled) "hybrid" = AlN on SiN pedestal. Do not re-run'),
     'pedestal_sweep1': ('archival', 'pedestal sweep. Do not re-run'),
     'pedestal_vertical1': ('archival', 'pedestal vertical sweep. Do not re-run'),
-    'trial3': ('early dev', 'first trial run, 2026-10-03; no geometries.csv'),
-    'trial_grid': ('early dev', 'first grid trial, 2026-10-03; later runs superseded it'),
-    'trial_grid_pumps': ('early dev', 'pump-only trial grid, 2026-10-03'),
-    'wide_window': ('early dev', 'window-size trial, 2026-10-03'),
 }
 
 
@@ -99,7 +95,7 @@ def main():
         out.append((study, d, what, fam, f'{nok}/{ngeo}' if g else '-', len(c) if c is not None else '-',
                     f'{size / 1e6:.0f} MB', last, vint))
     order = {k: i for i, k in enumerate(['Row 1', 'Row 1.2', 'Row 3', 'Row 4', 'Row 5.1', 'Row 5.3', 'Row 5.2', 'Row 6a', 'Row 6b', 'Row 8',
-                                         '840->420', 'test', 'archival', 'early dev', '?'])}
+                                         '840->420', 'test', 'archival', '?'])}
     out.sort(key=lambda r: (order.get(r[0], 99), r[1]))
     L = ['# Run index', '',
          f'Generated {datetime.date.today()} by `make_runs_index.py` from the run folders present on the machine that ran it.',
@@ -113,6 +109,7 @@ def main():
          '- `exports/` and `traces/` are **not synced by git**: a fresh clone/pull has the tables (`*.csv`, `progress.log`) but not the field data, '
          'so field plots, Cerenkov re-solves and `reprocess_run.py` only work on the machine that ran the solve.',
          '- Loose reports in `runs/` (`*.pdf`, loss-case CSVs, `gl04_/liu_validation*`) are products of the post-processing scripts; see `MANUAL.md` section 3.',
+         '- Early trial runs from 2026-10-03 (`trial3`, `trial_grid`, `trial_grid_pumps`, `wide_window`, ~530 MB, superseded) were moved to `../runs_archive/` on 2026-12-08; that folder is gitignored and local to the laptop.',
          '', '| Study | Run folder | What it is | Family | Geometries ok | Crossings | Size here | Last solved | Loss vintage |',
          '|---|---|---|---|---|---|---|---|---|']
     for r in out:
