@@ -627,9 +627,7 @@ What this shows:
 **Risks of treating the baseline as an "annealed GL03" model** (estimates marked ≈ are scaled from stored
 values, not re-run):
 
-- *The anneal is not demonstrated.* GL03 is the only annealed lot, and its pre → post drop in total loss
-  does not grow with length, so it may be coupling or polish rather than propagation loss; only three
-  usable points over a 0.2 cm baseline, and the slope changes sign depending on one outlier device.
+- *What the GL03 anneal comparison does and does not show.* GL03 is the only annealed lot and our best in-house material (450 nm slope 32.3 -> 20.0 dB/cm after anneal; device id5.2 excluded as known defective). Per-device drops do not grow with length, the re-polish was done in the same step, and only post-anneal data exist at other wavelengths, so the drop cannot be attributed to the anneal alone and no before/after wavelength comparison is possible.
 - *The width trend comes from placeholders.* In the new set the three sidewall mechanisms have no
   literature support, yet they supply about 50 % of the absorption at w = 300 nm and 35 % at w = 400 nm
   (12 % at 700 nm). Only the C and O terms are literature-anchored (≈ a third of the absorption at
