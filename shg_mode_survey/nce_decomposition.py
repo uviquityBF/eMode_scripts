@@ -51,8 +51,8 @@ total_dB = shape_dB + field_dB + sh_loss_dB + pump_loss_dB + length_dB
 """
 import numpy as np
 
-import geometry as geo
-from shg_physics import db_per_m_to_per_m, loss_limited_length
+from emode_common import geometry as geo
+from emode_common.shg_physics import db_per_m_to_per_m, loss_limited_length
 
 L_MAX_M = 0.2  # matches loss_limited_length's own default search ceiling
 
@@ -91,8 +91,11 @@ def decompose(row, include_aln=False, include_sh_calibrated=False):
     and length_dB (via L_opt) can differ between calls on the same row."""
     eta_si = row['eta_pct_per_W_cm2'] * 100.0  # invert eta_to_pct_per_W_cm2
     overlap_shape = max(row['overlap_shape'], 1e-12)
-    pump_loss = row.get('pump_scattering_dB_per_m', 0.0) + row.get('pump_absorption_dB_per_m', 0.0)
-    sh_loss = row.get('sh_scattering_dB_per_m', 0.0) + row.get('sh_absorption_dB_per_m', 0.0)
+    def _f(k):   # bulk film loss columns exist only in runs after 2026-12-08 (NaN/missing -> 0)
+        v = row.get(k, 0.0)
+        return 0.0 if v is None or v != v else v
+    pump_loss = row.get('pump_scattering_dB_per_m', 0.0) + row.get('pump_absorption_dB_per_m', 0.0) + _f('pump_bulk_film_loss_dB_per_m')
+    sh_loss = row.get('sh_scattering_dB_per_m', 0.0) + row.get('sh_absorption_dB_per_m', 0.0) + _f('sh_bulk_film_loss_dB_per_m')
     if include_aln:
         # NaN (not reprocessed for this row) must become 0.0, not propagate -- `or 0.0` would NOT
         # catch it (NaN is truthy), so this needs an explicit isnan check.

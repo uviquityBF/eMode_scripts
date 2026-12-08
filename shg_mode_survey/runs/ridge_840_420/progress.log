@@ -1,0 +1,97 @@
+[10:48:55] run 'ridge_840_420' (survey_config_840_420): 16 geometries, 0 already done, 16 to do
+[10:48:55] [1/16] ridge h=350 w=250 sw=5  (9650187724cd)
+[10:49:38]   pumps (23s): TM00[A] 1.7256
+[10:49:38]   SH scan (0s): 0 SH tracks, 0 crossings
+[10:49:38]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[10:49:39]   done in 44s; no phase matches
+[10:49:39]   elapsed 0.7 min, est. remaining 11.0 min
+[10:49:39] [2/16] ridge h=350 w=300 sw=5  (c60b41f5d1a1)
+[10:50:21]   pumps (23s): TM00[A] 1.7483
+[10:50:21]   SH scan (0s): 0 SH tracks, 0 crossings
+[10:50:21]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[10:50:22]   done in 43s; no phase matches
+[10:50:22]   elapsed 1.5 min, est. remaining 10.2 min
+[10:50:22] [3/16] ridge h=350 w=350 sw=5  (14e91163c732)
+[10:51:03]   pumps (22s): TM00[A] 1.7736
+[10:52:33]   SH scan (90s): 51 SH tracks, 0 crossings
+[10:52:33]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[10:52:34]   done in 132s; no phase matches
+[10:52:34]   elapsed 3.7 min, est. remaining 15.8 min
+[10:52:34] [4/16] ridge h=350 w=400 sw=5  (3a98941a3c24)
+[10:53:15]   pumps (22s): TM00[A] 1.7960
+[11:00:54]   SH scan (458s): 50 SH tracks, 0 crossings
+[11:00:54]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:00:55]   done in 500s; no phase matches
+[11:00:55]   elapsed 12.0 min, est. remaining 36.0 min
+[11:00:55] [5/16] ridge h=350 w=450 sw=5  (a6f86684364a)
+[11:01:37]   pumps (22s): TM00[A] 1.8146
+[11:10:07]   SH scan (509s): 50 SH tracks, 0 crossings
+[11:10:07]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:10:08]   done in 553s; no phase matches
+[11:10:08]   elapsed 21.2 min, est. remaining 46.7 min
+[11:10:08] [6/16] ridge h=350 w=500 sw=5  (cb2e542a8c83)
+[11:10:51]   pumps (23s): TM00[A] 1.8298
+[11:19:24]   SH scan (514s): 50 SH tracks, 1 crossings
+[11:19:33]   refine (9s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:19:34]   done in 566s; best: TM00->TM20 @ 406.94 nm, NCE 31 %/W/cm^2 (refined)
+[11:19:34]   elapsed 30.7 min, est. remaining 51.1 min
+[11:19:34] [7/16] ridge h=350 w=550 sw=5  (11139c231fec)
+[11:20:19]   pumps (24s): TM00[A] 1.8423
+[11:28:58]   SH scan (520s): 50 SH tracks, 0 crossings
+[11:28:58]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:28:59]   done in 565s; no phase matches
+[11:28:59]   elapsed 40.1 min, est. remaining 51.5 min
+[11:28:59] [8/16] ridge h=350 w=600 sw=5  (9ab6193a8d26)
+[11:29:44]   pumps (25s): TM00[A] 1.8527
+[11:38:30]   SH scan (525s): 50 SH tracks, 0 crossings
+[11:38:30]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:38:31]   done in 572s; no phase matches
+[11:38:31]   elapsed 49.6 min, est. remaining 49.6 min
+[11:38:31] [9/16] ridge h=350 w=650 sw=5  (2ca433ea597e)
+[11:39:16]   pumps (25s): TM00[A] 1.8613
+[11:48:34]   SH scan (558s): 50 SH tracks, 0 crossings
+[11:48:34]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:48:34]   done in 604s; no phase matches
+[11:48:34]   elapsed 59.7 min, est. remaining 46.4 min
+[11:48:34] [10/16] ridge h=350 w=700 sw=5  (ec9078a7473b)
+[11:49:20]   pumps (26s): TM00[A] 1.8685
+[11:58:40]   SH scan (560s): 50 SH tracks, 0 crossings
+[11:58:40]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[11:58:41]   done in 606s; no phase matches
+[11:58:41]   elapsed 69.8 min, est. remaining 41.9 min
+[11:58:41] [11/16] ridge h=350 w=750 sw=5  (cbe97f461f0f)
+[11:59:26]   pumps (25s): TM00[A] 1.8747
+[12:09:00]   SH scan (574s): 50 SH tracks, 0 crossings
+[12:09:00]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[12:09:01]   done in 620s; no phase matches
+[12:09:01]   elapsed 80.1 min, est. remaining 36.4 min
+[12:09:01] [12/16] ridge h=350 w=800 sw=5  (6e11a4d5b5e3)
+[12:09:48]   pumps (26s): TM00[A] 1.8799
+[12:21:14]   SH scan (685s): 50 SH tracks, 0 crossings
+[12:21:14]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[12:21:15]   done in 734s; no phase matches
+[12:21:15]   elapsed 92.3 min, est. remaining 30.8 min
+[12:21:15] [13/16] ridge h=350 w=850 sw=5  (f6b161f84729)
+[12:22:14]   pumps (36s): TM00[A] 1.8844
+[12:37:26]   SH scan (912s): 50 SH tracks, 0 crossings
+[12:37:26]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[12:37:28]   done in 973s; no phase matches
+[12:37:28]   elapsed 108.6 min, est. remaining 25.1 min
+[12:37:28] [14/16] ridge h=350 w=900 sw=5  (72780e8955a2)
+[12:38:47]   pumps (57s): TM00[A] 1.8883
+[12:54:35]   SH scan (948s): 50 SH tracks, 0 crossings
+[12:54:35]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[12:54:37]   done in 1029s; no phase matches
+[12:54:37]   elapsed 125.7 min, est. remaining 18.0 min
+[12:54:37] [15/16] ridge h=350 w=950 sw=5  (7a1cf622eb9b)
+[12:55:55]   pumps (53s): TM00[A] 1.8917
+[13:12:24]   SH scan (990s): 50 SH tracks, 1 crossings
+[13:12:37]   refine (13s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[13:12:38]   done in 1081s; best: TM00->TE30 @ 409.66 nm, NCE 0.0676 %/W/cm^2 (refined)
+[13:12:38]   elapsed 143.7 min, est. remaining 9.6 min
+[13:12:38] [16/16] ridge h=350 w=1000 sw=5  (c9c0c56f599f)
+[13:13:34]   pumps (31s): TM00[A] 1.8947
+[13:24:38]   SH scan (665s): 50 SH tracks, 2 crossings
+[13:25:01]   refine (22s): 2 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[13:25:02]   done in 744s; best: TM00->TM40 @ 411.89 nm, NCE 1.08 %/W/cm^2 (refined)
+[13:25:02]   elapsed 156.1 min, est. remaining 0.0 min

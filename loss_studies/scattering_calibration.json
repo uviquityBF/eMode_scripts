@@ -1,0 +1,14 @@
+{
+  "calibration_factor": 0.8588100628128895,
+  "r_squared": 0.9956378216171309,
+  "calibration_factor_horizontal": 1.3090884807559264,
+  "r_squared_horizontal": 0.974569570252364,
+  "n_core": 2.1108725451173616,
+  "n_clad": 1.47,
+  "n_substrate": 1.776,
+  "n_points": 44,
+  "n_points_total": 105,
+  "h_max": 400.0,
+  "w_max": 800.0,
+  "results_csv": "loss_vs_dimensions_results.csv"
+}

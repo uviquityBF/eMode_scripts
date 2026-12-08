@@ -1951,3 +1951,23 @@ compute_scattering_models_vs_lambda.py, plot_scattering_models.py, plot_loss_ove
   Bare rib: 3.8e-3 as run -> 2.0e-3 (r=5) -> 7.4e-4 (r=10). Strip rows (3-6) are unaffected (SH loss set by strip material k at 225 nm).
   Cerenkov best (Yoshioka d33, before extraction) 9.2e-3 (k x0.25) / 2.9e-3 (fit) %/W overtakes the guided AlN ridge once r >~ 8 (x0.25) / r >~ 18
   (fit); the guided strips stay 10^2-10^3 x below Cerenkov for any r. Conclusions 2 above therefore carry an extra, unmeasured axis (r).
+
+### 2026-12-08 -- one shared loss baseline (GL03-matched absorption, sigma 2.0 nm); manuals; loss_studies rename
+
+Decisions with the user: (1) `loss_vs_dimensions/` renamed `loss_studies/`; (2) the "matched to GL03" absorption set (Drive doc
+'Loss Model (9-2026, monarch)' > Actual Inputs Used) is canonical for BOTH loss_studies and `survey_config.py`; (3) survey sidewall roughness
+2.5 -> 2.0 nm (changes every geometry fingerprint: older runs are kept, never resumed); (4) the Payne-Lacey calibration is fit only on the
+common geometries (h<=400, w<=800 nm; 44 of 105 points: sidewall 0.859, R2 0.996; top/bottom 1.309); the all-points fit (0.922/1.302) is kept as
+a dated backup. (5) The user leans toward treating the new baseline as an "annealed GL03" model -- risks listed in MANUAL.md section 9.
+GL04 + Liu validations re-run on the new settings (EMode 1.0.4, BRENT2): at 350 nm wide GL04 450 nm model 16.5 dB/cm vs 26.0 +- 4.2 as-grown
+(GL03 post-anneal 20.0 +- 6.4); wide guides 5.3 vs 25.4 dB/cm; wavelength trend still flat; Liu over-predicted 1.4-3.5x (was 2.2-5.3x).
+The loss_model.CASES gl04_* presets are STALE (fit to the old baseline; indicative refit chi2 ~143 vs 0.44) and the 100 dB/cm SH calibration
+would need ~+25-29% under the new pump loss (estimate, ridge h350/w500). Old-baseline validation results are kept as
+runs/*_2026-11-03_old_baseline.csv and runs/gl04_validation_2026-12-08_sigma2.5_newbaseline.csv. New: MANUAL.md here and in loss_studies/.
+
+
+### 2026-12-08 (later) -- three reference loss cases
+loss_model.CASES replaced: asgrown_gl04 (bulk film loss term C=22.9 dB/cm*Gamma, abs x0.66, scat x0, p=3.24; chi2 0.37 on 7 GL04 points), gl03_best_inhouse (baseline unchanged), best_published_liu (baseline x0.40). Old presets -> STALE_CASES. GL04 loss is ~25 dB/cm and width-independent (depends on assumed 14.5 dB coupling); sidewall scattering bounded <~0.4x baseline. GL03 id5.2 is a known-defective device (excluded). Central case renamed gl03_best_inhouse (best material made; no causal claim about annealing; per-device drops don't grow with length, re-polish confounded). SH loss still to be set as 5-10x pump per case. Still to do: rerun tm10_vs_tm00_loss_cases / ridge efficiency under the three cases; rebuild reports.
+
+### 2026-12-08 (later) -- shared code package `emode_common/`
+Created `emode_common/` at the repo root (installed with `pip install -e .`, pyproject.toml): emode_helpers (from phase_matching_pipeline), emode_export / absorption_model / scattering_model (from loss_studies), geometry / shg_physics / loss_model (from the survey), plus NEW baseline.py (the one canonical GL03-matched absorption set + roughness; survey_config, plot_loss_vs_dimensions and the sweep now read it) and plotting.py (palette/style/dispersion helpers moved out of build_assumptions_report). All cross-folder sys.path hacks removed; literature_study scripts no longer import survey code. Verified: test_survey/test_geometry/test_shg_physics/test_plot_crossing + loss_model self-test pass; md5 of survey_config SETTINGS (and 840_420, ridge_sweep configs) identical before/after, so geometry fingerprints are unchanged; 23 survey modules import; 4 literature scripts run from /tmp. phase_matching_pipeline/reference keeps its own standalone emode_helpers copy.

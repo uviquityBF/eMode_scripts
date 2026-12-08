@@ -2,7 +2,7 @@
 
 import numpy as np
 
-import shg_physics as sp
+from emode_common import shg_physics as sp
 
 
 def tophat_mode(x, y, n, half_w, half_h, pol='y', lobes=1):

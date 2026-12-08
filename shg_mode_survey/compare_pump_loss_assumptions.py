@@ -29,8 +29,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, '.')
-import geometry as geo  # noqa: E402
-import absorption_model as am  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import absorption_model as am  # noqa: E402
 
 CODE_MECHANISMS = [
     {'name': 'Dislocations (growth interface)', 'localization': 'interface', 'shape': 'exp', 'alpha0': 0.2e4, 'L': 40.0},

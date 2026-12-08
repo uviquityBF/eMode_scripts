@@ -20,8 +20,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
-import emode_helpers as pmh  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
 import survey  # noqa: E402
 from survey_config import SETTINGS as CFG  # noqa: E402
 

@@ -23,7 +23,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cerenkov_fdfd as cf  # noqa: E402
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 
 FIELDS = ['fingerprint', 'family', 'params', 'pump_id', 'label', 'n_eff', 'wavelength_sh',
           'cerenkov_allowed_any', 'cerenkov_best_angle_deg', 'kappa_pct_per_W_cm',

@@ -17,10 +17,10 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loss_model as lm  # noqa: E402
-import shg_physics as sp  # noqa: E402
+from emode_common import loss_model as lm  # noqa: E402
+from emode_common import shg_physics as sp  # noqa: E402
 import survey_config  # noqa: E402
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 
 SH_ABS_CASES = (43.0, 100.0, 300.0)       # dB/cm flat SH absorption (study band; 100 = what the survey used)
 CASES = list(lm.CASES)
@@ -47,7 +47,7 @@ def main(run_dir):
         scat_p = float(r.pump_scattering_dB_per_m)
         for cname in CASES:
             lp = lm.evaluate(mask, dx, y, sz, scat_p, mechs, lam_p, lm.case(cname))
-            a_p = lp['scattering_sidewall'] + lp['volume_scattering'] + lp['absorption_interface'] + bulk
+            a_p = lp['scattering_sidewall'] + lp['bulk_film_loss'] + lp['absorption_interface'] + bulk
             for A in SH_ABS_CASES:
                 a_s = float(r.sh_scattering_dB_per_m) + float(r.sh_absorption_dB_per_m) \
                     - gam_s * geo.SH_ABSORPTION_CALIBRATED_DB_PER_CM * 100.0 + gam_s * A * 100.0

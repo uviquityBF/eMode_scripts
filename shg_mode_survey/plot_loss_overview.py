@@ -29,7 +29,7 @@ import numpy as np  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 import cerenkov_scenarios as sc  # noqa: E402
 from survey_config import SETTINGS as CFG  # noqa: E402
 import build_assumptions_report as bar  # noqa: E402

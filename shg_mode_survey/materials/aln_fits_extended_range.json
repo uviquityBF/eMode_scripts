@@ -1,0 +1,21 @@
+{
+ "AM171 new model 2.4.26 | 300-1700 nm": {
+  "sample_folder": "AM171 new model 2.4.26",
+  "n_positions": 9,
+  "fit_range_nm": [
+   300.0,
+   1700.0
+  ],
+  "range_note": "EXTENDED range fit (catalog default is 150-900 nm); valid only inside fit_range_nm",
+  "form": "n^2 = 1 + A1/(1-B1/x^2) + A2/(1-B2/x^2) - C1/(1+D1/x^2), x in um",
+  "date": "2026-11-19",
+  "eq_o": "(1+3.0604/(1-0.0169021/x**2)+0.088392/(1-0.0485496/x**2)-45370200/(1+1771820000/x**2))**0.5",
+  "rms_o": 0.0004549897717538917,
+  "position_sd_o": 0.0008056777913493539,
+  "monotonic_decreasing_o": true,
+  "eq_e": "(1-0.046254/(1+12.7467/x**2)+3.37936/(1-0.0202322/x**2)-8965640/(1+163338000/x**2))**0.5",
+  "rms_e": 0.0006639583030255467,
+  "position_sd_e": 0.003619686416484534,
+  "monotonic_decreasing_e": true
+ }
+}

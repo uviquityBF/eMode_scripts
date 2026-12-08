@@ -43,7 +43,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_pdf import PdfPages
 
-import geometry as geo
+from emode_common import geometry as geo
 import nce_decomposition as nd
 
 INK, INK_MUTED, INK_FAINT = '#161a2e', '#5c6180', '#9094ad'
@@ -288,9 +288,11 @@ def empirical_bound_page(pdf, r):
     row = r[(r['geom_label'] == 'ridge h=350 w=500 sw=5') & (r['pump_label'] == 'TM00') &
             (r['sh_label'] == 'TM04')].iloc[0]
     eta_si = row['eta_pct_per_W_cm2'] * 100.0
-    alpha_p_native = row['pump_scattering_dB_per_m'] + row['pump_absorption_dB_per_m']
-    alpha_s_aln = row['sh_scattering_dB_per_m'] + row['sh_absorption_dB_per_m'] + row['aln_sh_loss_dB_per_m']
-    alpha_s_cal = (row['sh_scattering_dB_per_m'] + row['sh_absorption_dB_per_m'] +
+    film_p = float(np.nan_to_num(row.get('pump_bulk_film_loss_dB_per_m', 0.0)))   # 0 / absent before 2026-12-08
+    film_s = float(np.nan_to_num(row.get('sh_bulk_film_loss_dB_per_m', 0.0)))
+    alpha_p_native = row['pump_scattering_dB_per_m'] + row['pump_absorption_dB_per_m'] + film_p
+    alpha_s_aln = row['sh_scattering_dB_per_m'] + row['sh_absorption_dB_per_m'] + film_s + row['aln_sh_loss_dB_per_m']
+    alpha_s_cal = (row['sh_scattering_dB_per_m'] + row['sh_absorption_dB_per_m'] + film_s +
                    row['sh_power_in_core'] * geo.SH_ABSORPTION_CALIBRATED_DB_PER_CM * 100.0)
     L = 2000e-6
     P_pump = 0.100

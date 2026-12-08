@@ -9,6 +9,7 @@ interactively, see the Field Guide artifact and [`SHG_Survey_Runner.ipynb`](SHG_
 ```
 git pull
 "<venv>\Scripts\python.exe" -m pip install -r ..\requirements.txt   # numpy, scipy, pandas, matplotlib, emodeconnection
+"<venv>\Scripts\python.exe" -m pip install -e ..                      # the shared emode_common package (once per venv)
 "<venv>\Scripts\python.exe" test_shg_physics.py                      # seconds, no EMode
 "<venv>\Scripts\python.exe" test_cerenkov_fdfd.py                    # ~2 min, no EMode
 ```

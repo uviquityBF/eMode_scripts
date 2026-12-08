@@ -11,7 +11,7 @@ loss_csv_exports/
 loss_vs_dimensions_results.csv
 loss_vs_dimensions_results.csv.bak
 loss_vs_dimensions_results.csv.schema_backup
-scattering_calibration.json
+# scattering_calibration.json is now TRACKED (2026-12-08): ~500 bytes that define the Payne-Lacey absolute scale; ignoring it let machines drift apart
 loss_vs_dimensions.png
 loss_vs_dimensions_loglog.png
 loss_by_mechanism.png
@@ -21,3 +21,15 @@ shg_mode_survey/runs/*/exports/
 shg_mode_survey/runs/*/traces/
 shg_mode_survey/probe_timing.log
 shg_mode_survey/survey_stdout*.log
+
+# EMode launch banner in these logs prints the licence email -> keep new validation logs out of git (gl04_validation.log was already tracked before this rule)
+shg_mode_survey/runs/*validation*.log
+
+# literature PDFs live on the shared drive (G:\Shared drives\...\Literature_Material_Loss); local copies stay untracked
+shg_mode_survey/literature/*.pdf
+
+# editable-install metadata for the shared emode_common package (pip install -e .)
+*.egg-info/
+
+# archived early trial runs (2026-10-03), moved out of runs/ 2026-12-08; large, local only
+shg_mode_survey/runs_archive/

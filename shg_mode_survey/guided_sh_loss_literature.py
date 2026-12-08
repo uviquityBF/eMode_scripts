@@ -5,7 +5,7 @@ SH loss into a scattering part that scales from the stored PUMP SCATTERING and a
 
     alpha_SH = r_scat * pump_scattering + A_abs  [+ the strip material's own bulk k, as in guided_sh_loss_ratio.py]
 
-Literature inputs (2026-11 AlN study, see runs/Literature_Loss_Report.docx):
+Literature inputs (2026-11 AlN study, see loss_studies/literature_study/out/Literature_Loss_Report.docx):
   r_scat   : Liu 2018 supplement gives AlN ring loss ~ lambda^-3 (lambda^-3.6 without interface scattering); 450 -> 225 nm is a
              wavelength ratio of 2, so r_scat ~ 8 (band 5-12). Corato-Zanarella's measured sidewall scattering per overlap
              follows lambda^-2.3 (+-0.6) over 461-780 nm (SiN), i.e. r ~ 5 (band 3-8). The user's rule of thumb is 5-10.
@@ -37,9 +37,9 @@ F_PUMP = [1.0, 0.5]   # pump-loss multiplier: 1 = as run; 0.5 ~ literature (Liu 
 def evaluate(c, r_scat, a_abs_db_cm, f_pump=1.0):
     best = None
     for _, x in c.iterrows():
-        a_p = f_pump * (_z(x['pump_scattering_dB_per_m']) + _z(x['pump_absorption_dB_per_m']))
+        a_p = f_pump * (_z(x['pump_scattering_dB_per_m']) + _z(x['pump_absorption_dB_per_m']) + _z(x.get('pump_bulk_film_loss_dB_per_m')))
         a_mat = max(_z(x['sh_absorption_dB_per_m']) - _z(x.get('sh_calibrated_dB_per_m')), 0.0)
-        a_s = r_scat * f_pump * _z(x['pump_scattering_dB_per_m']) + a_abs_db_cm * 100.0 + a_mat
+        a_s = r_scat * f_pump * _z(x['pump_scattering_dB_per_m']) + a_abs_db_cm * 100.0 + a_mat + _z(x.get('sh_bulk_film_loss_dB_per_m'))
         peak, L, _ = peak_pct_per_W(float(x['eta_pct_per_W_cm2']), a_p, a_s)
         if best is None or peak > best['peak_pct_per_W']:
             best = {'peak_pct_per_W': peak, 'L_opt_mm': L * 1e3, 'pair': f"{x['pump_label']}->{x['sh_label']}",

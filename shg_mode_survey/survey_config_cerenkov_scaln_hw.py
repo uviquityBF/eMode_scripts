@@ -8,7 +8,7 @@ Run:  python survey.py cerenkov_hw survey_config_cerenkov_scaln_hw --pumps-only
              --k-cases=fit_x0.25,fit_x0.5,fit,fit_x2 --d=7.5 --min-core=0.3
 """
 from survey_config_cerenkov_scaln_fixwin import (SETTINGS, _CORES, CORE_COMPLEX)  # noqa: F401
-import geometry as geo
+from emode_common import geometry as geo
 
 H_VALUES = (200.0, 250.0, 300.0, 350.0, 450.0)
 W_VALUES = (300.0, 400.0, 600.0, 800.0)

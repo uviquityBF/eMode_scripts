@@ -20,7 +20,7 @@ import os
 
 import pandas as pd
 
-import geometry as geo
+from emode_common import geometry as geo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAM_P = 450.0            # nm

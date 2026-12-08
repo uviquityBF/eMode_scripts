@@ -1,0 +1,19 @@
+[21:12:28] run 'ridge_840_420_sens2' (survey_config_840_420_sens2): 3 geometries, 0 already done, 3 to do
+[21:12:28] [1/3] ridge h=350 w=520 sw=0  (b4e2b2dddebc)
+[21:13:19]   pumps (29s): TM00[A] 1.8241
+[21:32:44]   SH scan (1165s): 31 SH tracks, 1 crossings; WARNING SH n_eff window too narrow at 18 group-steps (raise num_sh_modes)
+[21:32:58]   refine (14s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[21:33:00]   done in 1231s; best: TM00->TM20 @ 440.29 nm, NCE 19 %/W/cm^2 (refined)
+[21:33:00]   elapsed 20.5 min, est. remaining 41.0 min
+[21:33:00] [2/3] ridge h=350 w=520 sw=2.5  (faaa0520c978)
+[21:34:07]   pumps (43s): TM00[A] 1.8208
+[21:54:13]   SH scan (1206s): 31 SH tracks, 1 crossings; WARNING SH n_eff window too narrow at 21 group-steps (raise num_sh_modes)
+[21:54:28]   refine (16s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[21:54:30]   done in 1290s; best: TM00->TM20 @ 430.25 nm, NCE 22.6 %/W/cm^2 (refined)
+[21:54:30]   elapsed 42.0 min, est. remaining 21.0 min
+[21:54:30] [3/3] ridge h=350 w=520 sw=7.5  (ee70cd72b02f)
+[21:55:39]   pumps (46s): TM00[A] 1.8134
+[22:10:30]   SH scan (891s): 31 SH tracks, 1 crossings; WARNING SH n_eff window too narrow at 21 group-steps (raise num_sh_modes)
+[22:10:46]   refine (16s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[22:10:48]   done in 978s; best: TM00->TM20 @ 410.22 nm, NCE 30.5 %/W/cm^2 (refined)
+[22:10:48]   elapsed 58.3 min, est. remaining 0.0 min

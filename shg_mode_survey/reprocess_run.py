@@ -24,8 +24,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
-import shg_physics as sp  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import shg_physics as sp  # noqa: E402
 
 
 def main(run_name, config_module='survey_config'):

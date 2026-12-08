@@ -22,8 +22,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'phase_matching_pipeline'))
-import emode_helpers as pmh  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
 sys.path.insert(0, HERE)
 import survey  # noqa: E402
 

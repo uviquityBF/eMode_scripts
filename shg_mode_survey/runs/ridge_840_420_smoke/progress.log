@@ -1,0 +1,7 @@
+[10:42:17] run 'ridge_840_420_smoke' (survey_config_840_420_smoke): 1 geometries, 0 already done, 1 to do
+[10:42:17] [1/1] ridge h=350 w=500 sw=5  (f40f89d07fd8)
+[10:43:15]   pumps (37s): TM00[A] 1.8298
+[10:48:25]   SH scan (310s): 50 SH tracks, 0 crossings
+[10:48:25]   refine (0s): 0 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[10:48:27]   done in 370s; no phase matches
+[10:48:27]   elapsed 6.2 min, est. remaining 0.0 min

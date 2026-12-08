@@ -3,7 +3,7 @@ layer), using a synthetic Gaussian TM-like pump. Run: python test_cerenkov_model
 import numpy as np
 import cerenkov_fdfd as cf
 import cerenkov_run as cr
-import geometry as geo
+from emode_common import geometry as geo
 
 LAM = 225.0
 N_EFF = 2.22

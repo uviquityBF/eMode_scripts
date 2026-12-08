@@ -1,6 +1,6 @@
 """EMode-native vs Payne-Lacey-adapted sidewall scattering vs wavelength, for the TM00 and TM04 modes of
 ridge h=350, w=400 at several sidewall correlation lengths (constant sidewall rms). Feeds
-plot_scattering_models.py. Payne-Lacey = loss_vs_dimensions/scattering_model.py (uncalibrated adaptation,
+loss_studies/literature_study/plot_scattering_models.py. Payne-Lacey = loss_studies/scattering_model.py (uncalibrated adaptation,
 SiO2 sidewall cladding, AlN n_o). EMode value = em.scattering() summed over the ridge shape (sidewall +
 top/bottom with the survey's 0.3 nm top/bottom roughness); PL value = sidewall only.
 
@@ -21,12 +21,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, '..', 'loss_vs_dimensions'))
-import geometry as geo  # noqa: E402
-import emode_helpers as pmh  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
 import survey  # noqa: E402
-import shg_physics as sp  # noqa: E402
-import scattering_model as pl  # noqa: E402
+from emode_common import shg_physics as sp  # noqa: E402
+from emode_common import scattering_model as pl  # noqa: E402
 from survey_config import SETTINGS as CFG  # noqa: E402
 
 OUT = os.path.join(HERE, 'materials', 'scattering_models_vs_lambda.csv')

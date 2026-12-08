@@ -27,8 +27,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
-import absorption_model as am  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import absorption_model as am  # noqa: E402
 
 
 def k450_fit(params, cfg):
