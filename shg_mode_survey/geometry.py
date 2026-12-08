@@ -12,11 +12,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'phase_matching_pipeline'))
-sys.path.insert(0, os.path.join(HERE, '..', 'loss_vs_dimensions'))
+sys.path.insert(0, os.path.join(HERE, '..', 'loss_studies'))
 import emode_helpers as pmh  # noqa: E402
 from emode_export import build_core_mask_from_geometry  # noqa: E402
 
-# AlN Sellmeier (ordinary / extraordinary), same as loss_vs_dimensions -- x in um.
+# AlN Sellmeier (ordinary / extraordinary), same as loss_studies -- x in um.
 AlN_EQ_O = ('(1+2.8032/(1-0.015287/x**2)+0.36335/(1-0.036095/x**2)'
             '-33508000/(1+367200000/x**2))**0.5')
 AlN_EQ_E = ('(1+0.017061/(1-0.043855/x**2)+3.1976/(1-0.022642/x**2)'
@@ -192,7 +192,7 @@ class Ridge:
     def core_mask(self, x, y):
         p = self.params
         # Core sits directly on the substrate at y = substrate_height (confirmed in the
-        # loss_vs_dimensions pipeline via em.plot(component='Shapes')).
+        # loss_studies pipeline via em.plot(component='Shapes')).
         return build_core_mask_from_geometry(x, y, p['h_core'], p['w_core'], p['sidewall_angle'],
                                              p['substrate_height'])
 

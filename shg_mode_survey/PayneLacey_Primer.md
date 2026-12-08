@@ -7,7 +7,7 @@ Written for: someone who wants to see the math that drives "how does scattering 
 | What | Where | Used for | Status |
 |---|---|---|---|
 | EMode-native `em.scattering()` | `survey.native_scattering`, `loss_vs_dimensions/sweep_loss_vs_dimensions.py` | **Every number in the SHG survey** | EMode's own implementation; closed box, we cannot see its math |
-| Payne–Lacey *adapted* to the real 2D mode | `loss_vs_dimensions/scattering_model.py` (265 lines) | Cross-check on the exported field profile | Physics structure confirmed; overall prefactor uncalibrated (`calibrate_scattering.py` fits it) |
+| Payne–Lacey *adapted* to the real 2D mode | `loss_studies/scattering_model.py` (265 lines) | Cross-check on the exported field profile | Physics structure confirmed; overall prefactor uncalibrated (`calibrate_scattering.py` fits it) |
 | Payne–Lacey 1D slab, closed form I derived | `shg_mode_survey/payne_lacey_explorer.ipynb` | Learning the λ, Lc, width dependence | EMode-free; not checked against Payne & Lacey's printed equations (paywalled / garbled OCR) |
 
 The notebook is the one to read and edit. Reference paper (in `literature/`, untracked): Melati, Melloni, Morichetti, *Real photonic waveguides: guiding light through imperfections*, Adv. Opt. Photon. 6, 15 (2014).

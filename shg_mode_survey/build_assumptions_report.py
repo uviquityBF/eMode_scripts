@@ -1,6 +1,6 @@
 """Input Assumptions report: the materials and loss-model assumptions behind every shg_mode_survey
 results report, in one place, so a reader doesn't have to dig through survey_config.py comments,
-PLAN.md, and the loss_vs_dimensions notebook separately. Every future per-sweep PDF (see
+PLAN.md, and the loss_studies notebook separately. Every future per-sweep PDF (see
 build_subfigure_report.py) should reference this document rather than re-deriving any of it.
 
 Requested 2026-10-12 after a real discrepancy was found between survey_config.py's pump-side
