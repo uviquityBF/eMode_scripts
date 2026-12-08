@@ -11,6 +11,7 @@ pass it straight through to these same plotting functions.
 """
 
 import csv
+import json
 import os
 
 import numpy as np
@@ -19,29 +20,35 @@ from mpl_toolkits.mplot3d import Axes3D  # noqa: F401 -- registers projection='3
 
 import absorption_model as am
 import scattering_model as scm
+CALIBRATION_JSON = 'scattering_calibration.json'  # same file calibrate_scattering.py writes
 from sweep_loss_vs_dimensions import RESULTS_CSV, EQ_O, WAVELENGTH_PUMP, ROUGHNESS_RMS, CORRELATION_LENGTH
 
 # --- Absorption mechanisms (edit and re-run -- no EMode calls needed) ---------------------
 # Each: 'localization' is 'interface' (varies with height above the core/substrate interface)
 # or 'sidewall' (varies with lateral distance from the nearest sidewall); 'shape' is 'step' or
 # 'exp'; 'alpha0' [dB/m] is the LOCAL absorption coefficient right at the interface/sidewall;
-# 'L' [nm] is the characteristic penetration depth. Values below are illustrative placeholders,
-# not derived from any measurement -- replace with your own best estimates per mechanism.
+# 'L' [nm] is the characteristic penetration depth.
+#
+# CANONICAL SET (2026-12-08): the values "matched to GL03" -- the "Actual Inputs Used" block of the
+# Drive doc "Loss Model (9-2026, monarch) Summary & Results" (written there as X/4), identical to the
+# table in the November 2026 loss slide deck. Sidewall roughness for this set: sigma 2.0 nm, Lc 50 nm;
+# top/bottom 0.3 nm, 10 nm. Evidence level: only C and O have literature anchors; Si impurities and all
+# three sidewall mechanisms are engineering placeholders (docs/AlN_Absorption_Literature_Review.docx).
 MECHANISMS = [
     {'name': 'Dislocations (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 3.0e4, 'L': 60.0},
+     'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 40.0},
     {'name': 'C impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 1.5e4, 'L': 40.0},
+     'shape': 'exp', 'alpha0': 1.5e4 / 4, 'L': 20.0},
     {'name': 'Si impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 1.0e4, 'L': 40.0},
+     'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 20.0},
     {'name': 'O impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 2.0e4, 'L': 50.0},
+     'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
     {'name': 'Oxidation ingress (sidewall)', 'localization': 'sidewall',
-     'shape': 'exp', 'alpha0': 2.5e4, 'L': 50.0},
+     'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
     {'name': 'Sidewall contamination (Si)', 'localization': 'sidewall',
-     'shape': 'step', 'alpha0': 1.5e4, 'L': 30.0},
+     'shape': 'step', 'alpha0': 1.5e4 / 4, 'L': 15.0},
     {'name': 'Sidewall damage', 'localization': 'sidewall',
-     'shape': 'exp', 'alpha0': 5.0e4, 'L': 75.0},
+     'shape': 'exp', 'alpha0': 0.0e4 / 4, 'L': 50.0},
 ]
 
 # Fixed categorical order (dataviz skill palette, light mode, 8-slot order -- validated for the
@@ -68,17 +75,13 @@ PRIMARY_TEXT = '#0b0b0b'
 
 
 def default_assumptions():
-    """Standalone-script defaults -- n_core/sigma/Lc match what was actually fed to EMode for
-    the sweep, but calibration_factor=1.0 is a placeholder (NOT a real calibration). For real
-    numbers, load calibrate_scattering.py's fitted values instead:
-
-        import calibrate_scattering as cs
-        calibration = cs.load_calibration()
-        assumptions = plv.default_assumptions()
-        assumptions.update(n_core=calibration['n_core'], n_clad=calibration['n_clad'],
-                            calibration_factor=calibration['calibration_factor'])
+    """Canonical defaults: the GL03-matched MECHANISMS above, the roughness the sweep actually fed
+    EMode, and -- if scattering_calibration.json exists (written by calibrate_scattering.py) -- the
+    fitted n_core / n_clad / n_substrate and BOTH calibration factors. Without that file the
+    calibration factors fall back to 1.0 (UNCALIBRATED -- trends only, absolute scale not
+    meaningful) and a warning is printed.
     """
-    return {
+    assumptions = {
         'mechanisms': MECHANISMS,
         'n_core': scm.sellmeier_n(EQ_O, WAVELENGTH_PUMP),
         'n_clad': 1.47,
@@ -90,6 +93,17 @@ def default_assumptions():
         'calibration_factor': 1.0,
         'calibration_factor_horizontal': 1.0,
     }
+    if os.path.exists(CALIBRATION_JSON):
+        with open(CALIBRATION_JSON) as f:
+            cal = json.load(f)
+        assumptions.update(n_core=cal['n_core'], n_clad=cal['n_clad'],
+                           n_substrate=cal['n_substrate'],
+                           calibration_factor=cal['calibration_factor'],
+                           calibration_factor_horizontal=cal['calibration_factor_horizontal'])
+    else:
+        print(f"WARNING: {CALIBRATION_JSON} not found -- scattering is UNCALIBRATED "
+              f"(factors = 1.0). Run calibrate_scattering.py first.")
+    return assumptions
 
 
 def load_results(csv_path, roughness_filter='latest'):

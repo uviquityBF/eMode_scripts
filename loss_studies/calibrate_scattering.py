@@ -20,6 +20,13 @@ import scattering_model as scm
 import sweep_loss_vs_dimensions as sw
 
 CALIBRATION_JSON = 'scattering_calibration.json'
+# The fit uses only the COMMONLY USED geometries (set 2026-12-08), not every swept point: the survey's
+# ridge grid is h 300-400 nm x w 300-800 nm. Including the tall/narrow cores (h >= 600 nm) pulled the
+# sidewall factor to 0.922 (all 105 points) vs 0.859 on the common subset (44 points, R^2 0.996), and the
+# top/bottom term is known to fail per-point there anyway (MANUAL.md section 10). Pass h_max=None,
+# w_max=None to fit every point.
+CALIBRATION_H_MAX = 400.0   # [nm] fit only points with h_core <= this
+CALIBRATION_W_MAX = 800.0   # [nm] fit only points with w_core <= this
 N_CLAD = 1.47  # typical fused-silica TopClad index near the pump wavelength -- override if you
 # have a better sidewall-cladding index estimate
 N_SUBSTRATE = scm.N_SUBSTRATE_DEFAULT  # sapphire (Al2O3) -- see scattering_model.py's comment
@@ -103,10 +110,11 @@ def _print_report(label, n_core, n_clad, extra, factor, r_squared, details, n_po
 
 
 def fit_and_report(results_csv=None, n_core=None, n_clad=N_CLAD, n_substrate=N_SUBSTRATE,
-                    save=True):
+                    save=True, h_max=CALIBRATION_H_MAX, w_max=CALIBRATION_W_MAX):
     """Load the sweep's results, fit vertical and horizontal calibration_factors independently,
     print per-point reports for both, and persist the fits to CALIBRATION_JSON (unless
-    save=False).
+    save=False). Only points with h_core <= h_max and w_core <= w_max are fit (the commonly used
+    geometries -- see CALIBRATION_H_MAX); pass None for either to remove that limit.
     """
     results_csv = results_csv or sw.RESULTS_CSV
     n_core = n_core if n_core is not None else sellmeier_n(sw.EQ_O, sw.WAVELENGTH_PUMP)
@@ -115,6 +123,14 @@ def fit_and_report(results_csv=None, n_core=None, n_clad=N_CLAD, n_substrate=N_S
     if not rows:
         print(f"No completed points in {results_csv} -- nothing to calibrate against.")
         return None
+    n_total = len(rows)
+    rows = [r for r in rows if (h_max is None or r['h_core'] <= h_max)
+            and (w_max is None or r['w_core'] <= w_max)]
+    if not rows:
+        print(f"No completed points with h <= {h_max} and w <= {w_max} -- nothing to calibrate against.")
+        return None
+    print(f"Fitting on {len(rows)} of {n_total} completed points "
+          f"(h_core <= {h_max}, w_core <= {w_max}).")
 
     calibration_factor, r_squared, details = fit_calibration_factor(rows, n_core, n_clad)
     _print_report('sidewall (vertical)', n_core, n_clad, '', calibration_factor, r_squared,
@@ -127,7 +143,8 @@ def fit_and_report(results_csv=None, n_core=None, n_clad=N_CLAD, n_substrate=N_S
     record = {'calibration_factor': calibration_factor, 'r_squared': r_squared,
               'calibration_factor_horizontal': cal_h, 'r_squared_horizontal': r2_h,
               'n_core': n_core, 'n_clad': n_clad, 'n_substrate': n_substrate,
-              'n_points': len(rows), 'results_csv': results_csv}
+              'n_points': len(rows), 'n_points_total': n_total, 'h_max': h_max, 'w_max': w_max,
+              'results_csv': results_csv}
     if save:
         with open(CALIBRATION_JSON, 'w') as f:
             json.dump(record, f, indent=2)
