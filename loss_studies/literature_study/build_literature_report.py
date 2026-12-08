@@ -10,8 +10,8 @@ import docx
 from docx.shared import Inches, Pt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.path.join(HERE, 'materials', 'report_base_2026-11-06.docx')
-OUT = os.path.join(HERE, 'runs', 'Literature_Loss_Report.docx')
+BASE = os.path.join(HERE, 'data', 'report_base_2026-11-06.docx')
+OUT = os.path.join(HERE, 'out', 'Literature_Loss_Report.docx')
 d = docx.Document(BASE)
 body = d.element.body
 orig = list(body)          # indices as listed when the base was inspected: 0 title ... 58 sectPr
@@ -113,7 +113,7 @@ insert_before(orig[2], summary)
 pic_par = docx.text.paragraph.Paragraph(orig[3], d)
 for r in list(pic_par.runs):
     r._element.getparent().remove(r._element)
-pic_par.add_run().add_picture(os.path.join(HERE, 'runs', 'loss_overview_literature_tall.png'), width=Inches(5.2))
+pic_par.add_run().add_picture(os.path.join(HERE, 'out', 'loss_overview_literature_tall.png'), width=Inches(5.2))
 set_text(orig[4], 'runs/loss_overview_literature_tall.png (a wide version and the per-legend-entry spreadsheet sit next to it). Symbols: filled triangle = upper '
          'bound on core absorption (waveguide loss / Γ) with Γ from EMode, an analytic slab, or the authors; open triangle = Γ not computed, plotted at '
          'Γ = 1 (the true bound is higher); square = PECVD (or the survey model, pink open square); diamond = bulk crystal or directly measured '
@@ -137,7 +137,7 @@ insert_before(orig[17], kf)
 
 # ---------------------------------------------------------------- section 5 table: regenerate from the CSV (72 rows)
 rows = []
-for r in csv.DictReader(open(os.path.join(HERE, 'materials', 'literature_loss_points.csv'), encoding='utf-8')):
+for r in csv.DictReader(open(os.path.join(HERE, 'data', 'literature_loss_points.csv'), encoding='utf-8')):
     rows.append([r['material'], r['label'][:70], r['wavelength_nm'], f3(r['wg_loss_dB_per_cm']), f3(r['gamma_used']), f3(r['bound_dB_per_cm']), f3(r['k_equiv'])])
 insert_before(orig[29], lambda: table(['Material', 'Source', 'λ (nm)', 'Wg loss (dB/cm)', 'Γ', 'Bound (dB/cm)', 'k equiv'], rows, size=8))
 body.remove(orig[28])

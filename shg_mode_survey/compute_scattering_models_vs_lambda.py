@@ -1,6 +1,6 @@
 """EMode-native vs Payne-Lacey-adapted sidewall scattering vs wavelength, for the TM00 and TM04 modes of
 ridge h=350, w=400 at several sidewall correlation lengths (constant sidewall rms). Feeds
-plot_scattering_models.py. Payne-Lacey = loss_studies/scattering_model.py (uncalibrated adaptation,
+loss_studies/literature_study/plot_scattering_models.py. Payne-Lacey = loss_studies/scattering_model.py (uncalibrated adaptation,
 SiO2 sidewall cladding, AlN n_o). EMode value = em.scattering() summed over the ridge shape (sidewall +
 top/bottom with the survey's 0.3 nm top/bottom roughness); PL value = sidewall only.
 

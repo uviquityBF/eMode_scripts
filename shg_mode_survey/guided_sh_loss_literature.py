@@ -5,7 +5,7 @@ SH loss into a scattering part that scales from the stored PUMP SCATTERING and a
 
     alpha_SH = r_scat * pump_scattering + A_abs  [+ the strip material's own bulk k, as in guided_sh_loss_ratio.py]
 
-Literature inputs (2026-11 AlN study, see runs/Literature_Loss_Report.docx):
+Literature inputs (2026-11 AlN study, see loss_studies/literature_study/out/Literature_Loss_Report.docx):
   r_scat   : Liu 2018 supplement gives AlN ring loss ~ lambda^-3 (lambda^-3.6 without interface scattering); 450 -> 225 nm is a
              wavelength ratio of 2, so r_scat ~ 8 (band 5-12). Corato-Zanarella's measured sidewall scattering per overlap
              follows lambda^-2.3 (+-0.6) over 461-780 nm (SiN), i.e. r ~ 5 (band 3-8). The user's rule of thumb is 5-10.

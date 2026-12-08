@@ -23,9 +23,12 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-os.chdir(HERE)
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))                      # loss_studies/literature_study
+SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey code + inputs it still owns (geometry, survey_config, materials/, runs/)
+DATA = os.path.join(HERE, 'data')
+OUT = os.path.join(HERE, 'out')
+os.chdir(SURVEY)            # the relative 'materials/...' reads below are the survey's own inputs
+sys.path.insert(0, SURVEY)  # TEMPORARY cross-folder import until the shared-code package exists
 from survey_config import SETTINGS as CFG  # noqa: E402
 import build_assumptions_report as bar  # noqa: E402
 
@@ -153,7 +156,7 @@ def main():
         'Qint 210k; 0.4 um wide ring 20.4 dB/cm (TE00)')
     # ---- Liu 2018 narrower-ring points (losses scaled from Qint relative to the 0.8 um TE00 ring at 390 nm; approximate) and the
     #      survey's own pump-loss model evaluated at the same geometries (validate_survey_loss_vs_liu.py -> runs/liu_validation.csv)
-    vrows = list(csv.DictReader(open(os.path.join(HERE, 'runs', 'liu_validation.csv'), newline='')))
+    vrows = list(csv.DictReader(open(os.path.join(SURVEY, 'runs', 'liu_validation.csv'), newline='')))
     g_liu = G[('Liu18_AlN_500x800_390', 'TE')]
     for r in vrows:
         lam, wd, pol = float(r['wavelength_nm']), float(r['width_nm']), r['pol_wanted']
@@ -402,19 +405,19 @@ def main():
                  'lowest credible values found per material  (black = what the simulation assumes; faded = original-chart curves)', fontsize=11, color=INK)
     bar.style_ax(ax)
     leg = ax.legend(fontsize=6.9, frameon=False, loc='upper center', bbox_to_anchor=(0.5, -0.07 if TALL else -0.09), ncol=1)
-    json.dump([t.get_text() for t in leg.get_texts()], open(os.path.join('materials', 'loss_chart_legend.json'), 'w', encoding='utf-8'), indent=1)
+    json.dump([t.get_text() for t in leg.get_texts()], open(os.path.join(DATA, 'loss_chart_legend.json'), 'w', encoding='utf-8'), indent=1)
     fig.tight_layout(rect=(0, 0.03 if TALL else 0.035, 0.93, 1))
-    out = os.path.join('runs', 'loss_overview_literature_tall.png' if TALL else 'loss_overview_literature.png')
+    out = os.path.join(OUT, 'loss_overview_literature_tall.png' if TALL else 'loss_overview_literature.png')
     fig.savefig(out, dpi=140)
     print('wrote', out)
 
-    with open(os.path.join('materials', 'literature_loss_points.csv'), 'w', newline='', encoding='utf-8') as fh:
+    with open(os.path.join(DATA, 'literature_loss_points.csv'), 'w', newline='', encoding='utf-8') as fh:
         cols = ['material', 'label', 'kind', 'wavelength_nm', 'wg_loss_dB_per_cm', 'gamma_used', 'gamma_source', 'bound_dB_per_cm',
                 'k_equiv', 'source', 'location', 'note']
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         w.writerows(pts)
-    print('wrote materials/literature_loss_points.csv', len(pts), 'rows')
+    print('wrote', os.path.join(DATA, 'literature_loss_points.csv'), len(pts), 'rows')
 
 
 if __name__ == '__main__':

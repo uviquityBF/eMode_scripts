@@ -14,7 +14,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))                      # loss_studies/literature_study
+SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # the CSV below is written by the survey-side compute_scattering_models_vs_lambda.py
 COLORS = {2.0: '#1baf7a', 10.0: '#eb6834', 50.0: '#2a78d6'}
 
 
@@ -24,7 +25,7 @@ def at_ref(L, V, ref=450.0):
 
 
 def main(ref=450.0):
-    rows = list(csv.DictReader(open(os.path.join(HERE, 'materials', 'scattering_models_vs_lambda.csv'))))
+    rows = list(csv.DictReader(open(os.path.join(SURVEY, 'materials', 'scattering_models_vs_lambda.csv'))))
     d = {}
     for r in rows:
         d.setdefault((r['mode'], float(r['Lc_nm'])), []).append(
@@ -83,7 +84,7 @@ def main(ref=450.0):
     fig.suptitle('Sidewall-roughness scattering vs wavelength: EMode-native vs Payne-Lacey '
                  '(left: TM00 with 1/λ^n guides; right: TM04 SH mode, bottom = SH/pump ratio)', fontsize=12)
     fig.tight_layout()
-    out = os.path.join(HERE, 'runs', 'scattering_models_vs_lambda.png')
+    out = os.path.join(HERE, 'out', 'scattering_models_vs_lambda.png')
     fig.savefig(out, dpi=140)
     print('wrote', out)
 

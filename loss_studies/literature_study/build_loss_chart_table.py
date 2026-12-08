@@ -21,7 +21,11 @@ import xlsxwriter
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIT = r'G:\Shared drives\Corp Main\Engineering\Design & SHG Analysis (Brent)\eMode Modeling\Literature_Material_Loss'
 GAUGE = r'G:\Shared drives\Corp Main\Engineering\LAB Studies\on Samples\GaugeLots'
-OUT = os.path.join(HERE, 'runs', 'loss_overview_literature')
+SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey-owned inputs (materials/)
+import sys
+sys.path.insert(0, SURVEY)   # TEMPORARY cross-folder import (build_assumptions_report, geometry) until the shared-code package exists
+os.chdir(SURVEY)            # a few survey-owned inputs below are read by relative path ('materials/...')
+OUT = os.path.join(HERE, 'out', 'loss_overview_literature')
 
 
 SLIDE_PATH = os.path.join(LIT, 'SiN', 'UVMedico_PW2026_HighConfinementBlue_slide.png')
@@ -82,7 +86,7 @@ def S(folder, *ids, pdf=None, url=None):
 
 
 def load_points():
-    return list(csv.DictReader(open(os.path.join(HERE, 'materials', 'literature_loss_points.csv'), encoding='utf-8')))
+    return list(csv.DictReader(open(os.path.join(HERE, 'data', 'literature_loss_points.csv'), encoding='utf-8')))
 
 
 PTS = load_points()
@@ -136,13 +140,13 @@ def curve_data():
     c['aln'] = curve_k(_interp(m['wavelength_nm'], m['k_o']), (225, 250))
     c['sin'] = curve_k(_interp(lam, d['sinx_k']))
     c['tio2'] = curve_k(_interp(lam, d['tio2_k']))
-    sc = json.load(open(os.path.join(HERE, 'materials', 'ScAlN_Baumler2019_sellmeier_fits.json')))['fits']
+    sc = json.load(open(os.path.join(SURVEY, 'materials', 'ScAlN_Baumler2019_sellmeier_fits.json')))['fits']
     c['bau'] = {k: curve_k(lambda l, k=k: bar.eval_k(sc[k]['emode_equation_complex'], l)) for k in ('0.23', '0.32', '0.41')}
     raw = open(os.path.join(LIT, 'TiO2', 'RII_Siefke2016_TiO2_nk_data.txt'), encoding='utf-8').read().split('data: |')[1].splitlines()
     tab = np.array([[float(v) for v in ln.split()[:3]] for ln in raw if ln.strip() and ln.split()[0][0].isdigit()])
     c['siefke'] = curve_k(_interp(tab[:, 0] * 1000.0, tab[:, 2]), (350, 400, 450))
     c['stud'] = curve_k(lambda l: 1.28e5 * math.exp((1239.842 / l - 3.684) / 0.1672) * 100 * l * 1e-9 / (4 * math.pi), (400, 450, 633))
-    nk = list(csv.DictReader(open(os.path.join(HERE, 'materials', 'ScAlN_NanxiLi_SPIE2026_nk.csv'), newline='')))
+    nk = list(csv.DictReader(open(os.path.join(SURVEY, 'materials', 'ScAlN_NanxiLi_SPIE2026_nk.csv'), newline='')))
     c['nanxi'] = {pct: curve_k(_interp([float(r['wavelength_nm']) for r in nk if int(r['sc_percent']) == pct],
                                        [float(r['k']) for r in nk if int(r['sc_percent']) == pct]), (225, 450, 635)) for pct in (0, 10, 20, 30)}
     z = [p for p in PTS if p['label'].startswith('Corato')][0]
@@ -355,7 +359,7 @@ COLS = ['#', 'Legend text (as on chart)', 'Material', 'Plot element', 'What the 
 
 
 def build():
-    legend = json.load(open(os.path.join(HERE, 'materials', 'loss_chart_legend.json'), encoding='utf-8'))
+    legend = json.load(open(os.path.join(HERE, 'data', 'loss_chart_legend.json'), encoding='utf-8'))
     cv = curve_data()
 
     def combo(d, tag):
@@ -419,7 +423,7 @@ def main():
         ['Lines', 'Solid = tabulated; dotted = unresolved tail (below ~1e-3); dashed = extrapolation/model.'],
         ['Material-k rows (lines)', 'For rows that are k(lambda) curves, "Final bound dB/cm" is the k value converted to dB/cm at the listed wavelengths (k * 1.2128e6 * 450/lambda), i.e. what a core of that k would absorb; there is no Gamma or waveguide loss behind them.'],
         ['Conversions', 'dB/cm = 4.3429 * alpha[1/cm]; k = alpha*lambda/(4 pi). Right-hand axes show dB/cm at 225 nm (SH) and 450 nm (pump); each is exact only at its own wavelength.'],
-        ['Where the numbers live', 'runs/loss_overview_literature.png (+ _tall.png); materials/literature_loss_points.csv (every plotted point); this workbook.'],
+        ['Where the numbers live', 'loss_studies/literature_study/out/loss_overview_literature.png (+ _tall.png); loss_studies/literature_study/data/literature_loss_points.csv (every plotted point); this workbook.'],
         ['Shared-drive sources', LIT],
         ['Regenerate', 'python plot_loss_literature.py ; python build_loss_chart_table.py'],
     ]
