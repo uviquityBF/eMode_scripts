@@ -35,20 +35,17 @@ SETTINGS = {
     # numerics
     'resolution': 10.0,              # [nm] x and y
     # roughness (EMode-native scattering), [vertical (sidewall), horizontal (top/bottom)]
-    'roughness_rms': baseline.roughness_rms_nm(),     # [nm]  sidewall sigma 2.0 since 2026-12-08 (was 2.5), matching loss_studies and the GL03-matched absorption set; NOTE roughness is in the geometry fingerprint, so older runs (solved at 2.5) are not reused
+    'roughness_rms': baseline.roughness_rms_nm(),     # [nm]  sidewall sigma 1.0 since 2026-12-08 (was 2.5), the value the GL03 match was made at, shared with loss_studies; NOTE roughness is in the geometry fingerprint, so older runs (solved at 2.5) are not reused
     'correlation_length': baseline.correlation_length_nm(),  # [nm]
     # chi(2), pm/V (PLAN.md tensor table); d_ref is used for A_SHG
     'd_tensors_pm': {'AlN': {'d33': 4.7, 'd31': 0.1, 'd15': 0.1}},
     'd_ref_material': 'AlN',
     # post-processed absorption [dB/m in-layer alpha0, nm lengths].
-    # PUMP: CANONICAL GL03-matched set, adopted 2026-12-08 so the survey and loss_studies use ONE absorption model
-    # (Drive doc 'Loss Model (9-2026, monarch) Summary & Results' > Actual Inputs Used; alpha0 written there as X/4; identical to
-    # loss_studies/plot_loss_vs_dimensions.MECHANISMS). Before this the survey used an interface-only baseline (2000 exp/40,
-    # 3500 step/50, 3500 step/50, 5000 step/50; no sidewall terms) -- kept in git history; its GL04 validation is in
-    # runs/gl04_validation_2026-11-03_old_baseline.csv. NOTE: the gl04_asgrown / target_anneal_* presets in loss_model.CASES were
-    # fit against THAT old baseline (absorption_scale 2.3 etc.) and are not valid for this set until refit.
-    # Sidewall roughness was changed from 2.5 to 2.0 nm on 2026-12-08 to match (the GL03-matched set was tuned at sigma 2.0).
-    # That changes every geometry's fingerprint, so runs solved earlier at 2.5 are kept but never resumed/skipped.
+    # PUMP: the CANONICAL set that was matched to GL03 post-anneal (27.0/20.1/13.4 dB/cm at 250/350/700 nm), corrected 2026-12-08:
+    # sidewall sigma 1.0 nm and the 7 mechanisms in emode_common/baseline.py (identical to loss_studies). It is the Nov-2026 survey's
+    # interface set (2000 exp/40, 3500 step/50 x2, 5000 step/50) plus two sidewall terms (2000 exp/40, 2000 step/40). An earlier
+    # 2026-12-08 version used the deck-table values (sigma 2.0, X/4) in error; it under-predicted GL03 at 700 nm by 2x.
+    # Roughness is in the geometry fingerprint, so runs solved at 2.5 (or 2.0) are kept but never resumed/skipped.
     # SH: unknown at 225 nm yet, so none.
     'pump_absorption_mechanisms': baseline.pump_absorption_mechanisms(),   # canonical set lives in emode_common/baseline.py
     'sh_absorption_mechanisms': [],

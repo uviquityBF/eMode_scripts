@@ -112,8 +112,8 @@ def evaluate(core_mask, dx, y, Sz, native_scattering_dB_per_m, mechanisms, lam_n
 
 # !! The gl04_* / target_anneal_* presets below are STALE (kept in STALE_CASES); use the three reference cases defined after them. !!
 # The scale factors below were fit against the OLD survey baseline (interface-only absorption, sidewall sigma 2.5 nm).
-# survey_config now uses the GL03-matched canonical absorption set (7 mechanisms incl. 3 sidewall placeholders) and sigma 2.0 nm.
-# Re-running validate_survey_loss_vs_gl04.py showed that baseline already ~matches GL03 post-anneal at 350 nm wide but is far
+# survey_config now uses the canonical set matched to GL03 (7 mechanisms incl. 3 sidewall placeholders; sigma 1.0 nm, corrected 2026-12-08).
+# Re-running validate_survey_loss_vs_gl04.py showed that baseline matches GL03 post-anneal at 250/350/700 nm wide (27.1/19.0/12.6 vs 27.0/20.1/13.4) but is far
 # below GL04 as-grown for wide guides, and that rescaling it (scattering_scale, absorption_scale, p) does NOT reproduce the
 # GL04 numbers (indicative chi2 ~143 vs 0.44 for the old baseline). So these presets, applied on top of the new baseline,
 # are NOT a GL04 model; 'current' now means "the new baseline unchanged". See MANUAL.md section 9.
@@ -132,17 +132,20 @@ def _preset(s, a, p=3.75):
 # --- Three reference cases (2026-12-08), all EMode-free fits to measured data, pump band only -----------------------------
 # 'asgrown_gl04'       PESSIMISTIC. GL04 as-grown cutback data (450 nm totals vs width 250-1200 nm with 14.5 dB coupling over
 #                      0.3 cm, plus 350 nm slopes 26.0/17.3/7.8 dB/cm at 450/532/635). The measured loss is ~25 dB/cm and nearly
-#                      WIDTH-INDEPENDENT, which the baseline (sidewall-dominated) cannot reproduce, so this case switches ON the bulk film
-#                      loss term (C*Gamma_core*(450/lam)^p) and scales the others: scattering x0, absorption x0.66,
-#                      C = 22.9 dB/cm, p = 3.24 (shared by absorption and the floor). chi2 = 0.37 for 7 points / 4 parameters.
-#                      Scattering scale is only bounded: chi2 < 0.37+1 up to ~0.4 ('asgrown_gl04_scat_hi' = x0.3, abs x0.10,
-#                      C 25.8). The width-independence rests on the assumed 14.5 +- 1 dB coupling.
-# 'gl03_best_inhouse'  CENTRAL = best material we have made (GL03, measured post-anneal). The survey baseline unchanged (GL03-matched absorption set, sigma 2.0 nm): 16.5 dB/cm at 350 nm / 450 nm
-#                      vs GL03 post-anneal 20.0 +- 6.4 (0.5 sigma). Name deliberately does not ascribe the improvement to annealing: the
-#                      450 nm slope fell 32.3 -> 20.0 (id5.2 excluded, known defect) but the per-device total drop does not grow with length
-#                      and the re-polish happened in the same step; no pre-anneal data exist at 532/635 nm.
-# 'best_published_liu' OPTIMISTIC. Baseline x0.40 on scattering and absorption (one log-space scale fit to Liu 2018 TE points;
-#                      model/measured 0.56/1.26/1.41; the TM point stays under-predicted, 0.24).
+#                      WIDTH-INDEPENDENT, which the baseline (sidewall/interface-localised) cannot reproduce, so this case switches ON the
+#                      bulk film loss term (C*Gamma_core*(450/lam)^p) and scales the others: scattering x0, absorption x0.50,
+#                      C = 20.4 dB/cm, p = 3.29 (shared by absorption and the floor). chi2 = 0.33 for 7 points / 4 parameters.
+#                      Scattering is only bounded (chi2 < 0.33+1 up to ~0.5); 'asgrown_gl04_scat_hi' = x0.3, abs x0.39, C 21.6.
+#                      The absorption and film exponents are degenerate (p_abs 0..6 with p_film 6.6..2.4 all give chi2 0.33-1.2).
+#                      The width-independence rests on the assumed 14.5 +- 1 dB coupling.
+# 'gl03_best_inhouse'  CENTRAL = best material we have made (GL03, measured post-anneal). The survey baseline UNCHANGED: it is the model
+#                      matched to GL03 straight-guide loss, and reproduces 27.0/20.1/13.4 dB/cm at 250/350/700 nm to 27.1/19.0/12.6
+#                      (corrected 2026-12-08; the first 2026-12-08 version used the wrong parameter set and gave 31/17/7). Name deliberately does not
+#                      ascribe the improvement to annealing: the 450 nm slope fell 32.3 -> 20.0 (id5.2 excluded, known defect) but the
+#                      per-device total drop does not grow with length and the re-polish happened in the same step; no pre-anneal data
+#                      exist at 532/635 nm.
+# 'best_published_liu' OPTIMISTIC. Baseline x0.47 on scattering and absorption (one log-space scale fit to Liu 2018 TE points;
+#                      model/measured 0.65/1.56/0.98; the TM point stays under-predicted, 0.35).
 # SH-band loss is untouched by all three (pump-band presets). Prior November presets are kept in STALE_CASES for reproducing old outputs.
 def _case_vol(s, a, C, p):
     return {'scattering_scale': s, 'absorption_scale': a, 'absorption_lambda': {'p': p, 'lam_ref_nm': 450.0},
@@ -151,10 +154,10 @@ def _case_vol(s, a, C, p):
 
 
 CASES = {
-    'asgrown_gl04': _case_vol(0.0, 0.66, 22.9, 3.24),
-    'asgrown_gl04_scat_hi': _case_vol(0.3, 0.10, 25.8, 3.30),
+    'asgrown_gl04': _case_vol(0.0, 0.50, 20.4, 3.29),
+    'asgrown_gl04_scat_hi': _case_vol(0.3, 0.39, 21.6, 3.29),
     'gl03_best_inhouse': {},                                        # the survey baseline AS CONFIGURED
-    'best_published_liu': {'scattering_scale': 0.40, 'absorption_scale': 0.40, 'scale_bands': ('pump',)},
+    'best_published_liu': {'scattering_scale': 0.47, 'absorption_scale': 0.47, 'scale_bands': ('pump',)},
 }
 CASES['current'] = CASES['gl03_best_inhouse']                       # alias (old name)
 

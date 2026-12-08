@@ -1,6 +1,6 @@
 """Extra baseline-model solves so the loss-vs-width and loss-vs-wavelength plots can be smooth curves.
 
-Same geometry and model as validate_survey_loss_vs_gl04.py (h = 350 nm ridge, TM00, current survey baseline, sigma 2.0 nm);
+Same geometry and model as validate_survey_loss_vs_gl04.py (h = 350 nm ridge, TM00, current survey baseline, sigma 1.0 nm);
 only more widths (at 450 nm) and more wavelengths (at w = 350 nm). Writes runs/gl04_validation_dense.csv (resumable);
 plot_loss_cases_vs_data.py merges it with gl04_validation.csv.   Needs EMode (single-seat licence).
     python validate_dense_loss_curves.py

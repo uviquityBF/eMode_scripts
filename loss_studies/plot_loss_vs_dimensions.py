@@ -30,10 +30,9 @@ from sweep_loss_vs_dimensions import RESULTS_CSV, EQ_O, WAVELENGTH_PUMP, ROUGHNE
 # 'exp'; 'alpha0' [dB/m] is the LOCAL absorption coefficient right at the interface/sidewall;
 # 'L' [nm] is the characteristic penetration depth.
 #
-# CANONICAL SET (2026-12-08): the values "matched to GL03" -- the "Actual Inputs Used" block of the
-# Drive doc "Loss Model (9-2026, monarch) Summary & Results" (written there as X/4), identical to the
-# table in the November 2026 loss slide deck. Sidewall roughness for this set: sigma 2.0 nm, Lc 50 nm;
-# top/bottom 0.3 nm, 10 nm. Evidence level: only C and O have literature anchors; Si impurities and all
+# CANONICAL SET (corrected 2026-12-08): the code as it stood when the model was matched to GL03 post-anneal
+# (Drive sheet "Loss Model (9-2026, monarch) Charts"): sidewall sigma 1.0 nm, Lc 50 nm; top/bottom 0.3 nm, 10 nm.
+# NOT the deck-table values (sigma 2.0, alpha0 X/4), which do not reproduce that match -- see emode_common/baseline.py. Evidence level: only C and O have literature anchors; Si impurities and all
 # three sidewall mechanisms are engineering placeholders (docs/AlN_Absorption_Literature_Review.docx).
 MECHANISMS = baseline.pump_absorption_mechanisms()   # the canonical set lives in emode_common/baseline.py
 
