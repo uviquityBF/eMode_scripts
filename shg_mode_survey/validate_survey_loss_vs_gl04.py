@@ -20,9 +20,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
-import emode_helpers as pmh  # noqa: E402
-import absorption_model as am  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
+from emode_common import absorption_model as am  # noqa: E402
 import survey  # noqa: E402
 import survey_config  # noqa: E402
 

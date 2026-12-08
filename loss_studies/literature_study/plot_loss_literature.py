@@ -24,13 +24,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))                      # loss_studies/literature_study
-SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey code + inputs it still owns (geometry, survey_config, materials/, runs/)
+SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey-owned INPUT DATA only (materials/, runs/liu_validation.csv) -- no survey code is imported any more
 DATA = os.path.join(HERE, 'data')
 OUT = os.path.join(HERE, 'out')
-os.chdir(SURVEY)            # the relative 'materials/...' reads below are the survey's own inputs
-sys.path.insert(0, SURVEY)  # TEMPORARY cross-folder import until the shared-code package exists
-from survey_config import SETTINGS as CFG  # noqa: E402
-import build_assumptions_report as bar  # noqa: E402
+from emode_common import baseline  # noqa: E402
+from emode_common import plotting as bar  # noqa: E402   (colours, axis styling, dispersion data)
 
 LIT = r'G:\Shared drives\Corp Main\Engineering\Design & SHG Analysis (Brent)\eMode Modeling\Literature_Material_Loss'
 INK, MUTED = bar.INK, bar.INK_MUTED
@@ -49,7 +47,7 @@ def k_of(loss_dB_cm, lam_nm):
 
 def gamma_lookup():
     g = {}
-    p = os.path.join('materials', 'literature_gamma.csv')
+    p = os.path.join(SURVEY, 'materials', 'literature_gamma.csv')
     for r in csv.DictReader(open(p)):
         if r['gamma_abs_pert']:
             g[(r['case'], r['pol'])] = float(r['gamma_abs_pert'])
@@ -209,7 +207,7 @@ def main():
     data = bar.precompute_dispersion_data()
     lam = data['lam_core']
     aln_m = data['aln_meas']
-    sc_fits = json.load(open('materials/ScAlN_Baumler2019_sellmeier_fits.json'))['fits']
+    sc_fits = json.load(open(os.path.join(SURVEY, 'materials', 'ScAlN_Baumler2019_sellmeier_fits.json')))['fits']
     lam_sc = np.linspace(207, 800, 500)
 
     TALL = os.environ.get('LOSS_CHART_TALL') == '1'
@@ -299,7 +297,7 @@ def main():
             label='ScAlN  van Deurzen 2023 (MBE, 11 % Sc): k below detection limit 1e-3, 193-1690 nm')
     # Nanxi Li / A*STAR / IME SPIE 2026 Fig. 1c,d tabulated ellipsometry: sputtered polycrystalline ScAlN on fused silica, 0/10/20/30 % Sc.
     # Solid where k >= 1e-3 (resolvable), dotted below (model tail, upper bound only). Shades of the ScAlN blue, darker = more Sc.
-    nk = list(csv.DictReader(open(os.path.join('materials', 'ScAlN_NanxiLi_SPIE2026_nk.csv'), newline='')))
+    nk = list(csv.DictReader(open(os.path.join(SURVEY, 'materials', 'ScAlN_NanxiLi_SPIE2026_nk.csv'), newline='')))
     for pct, shade in ((0, '#9ecae1'), (10, '#6baed6'), (20, '#3182bd'), (30, '#08306b')):
         rr = np.array([[float(r['wavelength_nm']), float(r['k'])] for r in nk if int(r['sc_percent']) == pct and float(r['k']) > 0])
         rr = rr[(rr[:, 0] >= 200) & (rr[:, 0] <= 800)]
@@ -380,7 +378,7 @@ def main():
     # ---- what the simulation's loss model assumes (black, as in the original chart)
     lam_sh = data['lam_sh_only']
     ax.plot(lam_sh, data['sh_cal_k'], color='black', lw=3.2, solid_capstyle='round', label='SH loss USED: calibrated 100 dB/cm (assumption)')
-    mech = CFG['pump_absorption_mechanisms']
+    mech = baseline.pump_absorption_mechanisms()
     alpha0_cm = sum(m_['alpha0'] for m_ in mech) / 100.0
     kl = k_of(alpha0_cm, 450.0)
     ax.plot([430, 470], [kl, kl], color='black', lw=3.2, solid_capstyle='round',

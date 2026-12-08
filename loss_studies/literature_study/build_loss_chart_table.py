@@ -21,10 +21,8 @@ import xlsxwriter
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIT = r'G:\Shared drives\Corp Main\Engineering\Design & SHG Analysis (Brent)\eMode Modeling\Literature_Material_Loss'
 GAUGE = r'G:\Shared drives\Corp Main\Engineering\LAB Studies\on Samples\GaugeLots'
-SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey-owned inputs (materials/)
+SURVEY = os.path.abspath(os.path.join(HERE, '..', '..', 'shg_mode_survey'))   # survey-owned INPUT DATA only (materials/) -- no survey code is imported any more
 import sys
-sys.path.insert(0, SURVEY)   # TEMPORARY cross-folder import (build_assumptions_report, geometry) until the shared-code package exists
-os.chdir(SURVEY)            # a few survey-owned inputs below are read by relative path ('materials/...')
 OUT = os.path.join(HERE, 'out', 'loss_overview_literature')
 
 
@@ -132,7 +130,7 @@ def _interp(xs, ys):
 
 def curve_data():
     import numpy as np
-    import build_assumptions_report as bar
+    from emode_common import plotting as bar
     d = bar.precompute_dispersion_data()
     lam = d['lam_core']
     c = {}

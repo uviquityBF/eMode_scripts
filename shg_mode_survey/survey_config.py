@@ -5,6 +5,7 @@ exported fields).
 """
 
 import numpy as np
+from emode_common import baseline
 
 SETTINGS = {
     # SH window and scan
@@ -34,8 +35,8 @@ SETTINGS = {
     # numerics
     'resolution': 10.0,              # [nm] x and y
     # roughness (EMode-native scattering), [vertical (sidewall), horizontal (top/bottom)]
-    'roughness_rms': [2.0, 0.3],     # [nm]  sidewall sigma 2.0 since 2026-12-08 (was 2.5), matching loss_studies and the GL03-matched absorption set; NOTE roughness is in the geometry fingerprint, so older runs (solved at 2.5) are not reused
-    'correlation_length': [50.0, 10.0],  # [nm]
+    'roughness_rms': baseline.roughness_rms_nm(),     # [nm]  sidewall sigma 2.0 since 2026-12-08 (was 2.5), matching loss_studies and the GL03-matched absorption set; NOTE roughness is in the geometry fingerprint, so older runs (solved at 2.5) are not reused
+    'correlation_length': baseline.correlation_length_nm(),  # [nm]
     # chi(2), pm/V (PLAN.md tensor table); d_ref is used for A_SHG
     'd_tensors_pm': {'AlN': {'d33': 4.7, 'd31': 0.1, 'd15': 0.1}},
     'd_ref_material': 'AlN',
@@ -49,15 +50,7 @@ SETTINGS = {
     # Sidewall roughness was changed from 2.5 to 2.0 nm on 2026-12-08 to match (the GL03-matched set was tuned at sigma 2.0).
     # That changes every geometry's fingerprint, so runs solved earlier at 2.5 are kept but never resumed/skipped.
     # SH: unknown at 225 nm yet, so none.
-    'pump_absorption_mechanisms': [
-        {'name': 'Dislocations (growth interface)', 'localization': 'interface', 'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 40.0},
-        {'name': 'C impurities (growth interface)', 'localization': 'interface', 'shape': 'exp', 'alpha0': 1.5e4 / 4, 'L': 20.0},
-        {'name': 'Si impurities (growth interface)', 'localization': 'interface', 'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 20.0},
-        {'name': 'O impurities (growth interface)', 'localization': 'interface', 'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
-        {'name': 'Oxidation ingress (sidewall)', 'localization': 'sidewall', 'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
-        {'name': 'Sidewall contamination (Si)', 'localization': 'sidewall', 'shape': 'step', 'alpha0': 1.5e4 / 4, 'L': 15.0},
-        {'name': 'Sidewall damage', 'localization': 'sidewall', 'shape': 'exp', 'alpha0': 0.0e4 / 4, 'L': 50.0},
-    ],
+    'pump_absorption_mechanisms': baseline.pump_absorption_mechanisms(),   # canonical set lives in emode_common/baseline.py
     'sh_absorption_mechanisms': [],
     # Optional extra loss switches (see loss_model.py); ABSENT = the model exactly as before. Not part of the
     # geometry fingerprint. Example:

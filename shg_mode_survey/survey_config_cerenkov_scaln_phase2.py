@@ -37,7 +37,7 @@ import json
 import os
 
 from survey_config import SETTINGS as _BASE_SETTINGS
-import geometry as geo
+from emode_common import geometry as geo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, 'materials', 'ScAlN_Baumler2019_sellmeier_fits.json')) as _f:

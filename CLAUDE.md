@@ -3,7 +3,8 @@
 EMode Photonix (`EMode.exe`) photonics simulation scripts, run via the `emodeconnection` Python
 package. Primary work happens across two machines (a laptop and this desktop) that share this repo
 via git — `git pull` before starting work, `pip install -r requirements.txt` in the notebook venv if it
-changed. **The notebooks/scripts run in `UVPY_venv`** (`C:\Users\brent\Documents\Python Virtual
+changed. **Once per machine/venv, from the repo root: `pip install -e .`** — this installs the shared
+`emode_common` package (see below); without it nothing imports. **The notebooks/scripts run in `UVPY_venv`** (`C:\Users\brent\Documents\Python Virtual
 Environments\UVPY_venv`), not the base Python (which has no matplotlib).
 
 **Start here when returning to the project without Claude:** each deliverable has a `MANUAL.md` with
@@ -14,8 +15,12 @@ loss-assumption notebook.
 
 ## Repo layout
 
+- `emode_common/` — **shared code package** (installed with `pip install -e .`; created 2026-12-08, replacing the
+  `sys.path` hacks): `emode_helpers`, `emode_export`, `absorption_model`, `scattering_model`, `loss_model`,
+  `geometry`, `shg_physics`, `baseline` (the ONE canonical loss baseline — GL03-matched absorption set + roughness),
+  `plotting`. Import as `from emode_common import geometry as geo`. Self-test: `python -m emode_common.loss_model`.
 - `phase_matching_pipeline/` — the active deliverable. `General_PhaseMatching_Pipeline.ipynb` is the
-  main notebook (import `emode_helpers.py` from the same folder). `reference/` holds prior/ad-hoc
+  main notebook (imports `emode_helpers` from the shared `emode_common` package). `reference/` holds prior/ad-hoc
   work kept for context only (not meant to be the active flow): the predecessor
   `PhaseMatching_Table.ipynb`, `EMode_Troubleshooting_Log.md`, `EMode_Function_Reference.md`,
   `TM04_TM40_Summary.md`, raw width/modal-index data CSVs, and a standalone copy of
@@ -40,8 +45,8 @@ loss-assumption notebook.
   EMode's docs, and `scattering_sum == scattering_vertical_edges + scattering_horizontal_edges`
   — confirmed live, so comparing the adapted sidewall-only model against the combined total
   would be an apples-to-oranges mismatch), reports a per-point table, and persists the fit to
-  `scattering_calibration.json` for reuse). Imports `emode_helpers.py` from
-  `../phase_matching_pipeline/`. `emode_export.py`'s field-extraction shapes/units are confirmed
+  `scattering_calibration.json` for reuse). Imports `emode_helpers` from
+  `emode_common`. `emode_export.py` (now in `emode_common/`) field-extraction shapes/units are confirmed
   against a live `inspect_emode_outputs.py` run (see its module docstring); only
   `build_core_mask_from_geometry`'s trapezoid convention was cross-checked visually, not against
   EMode's own permittivity export. See `loss_studies/MANUAL.md`.

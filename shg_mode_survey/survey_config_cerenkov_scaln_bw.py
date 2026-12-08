@@ -7,7 +7,7 @@ d33 is held constant with wavelength (no dispersion data) -- a stated limitation
 import os
 
 from survey_config_cerenkov_scaln_fixwin import SETTINGS as _S, _CORES, CORE_COMPLEX  # noqa: F401
-import geometry as geo
+from emode_common import geometry as geo
 
 _L = float(os.environ.get('LAMBDA_SH', '225'))
 SETTINGS = {**_S, 'lambda_sh_min': _L - 0.5, 'lambda_sh_max': _L + 0.5, 'pump_points': 3}

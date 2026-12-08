@@ -88,11 +88,9 @@ loss_studies/
 ├── Loss_vs_Dimensions_Dev.ipynb    interactive driver for everything below (9 numbered sections)
 │
 ├── sweep_loss_vs_dimensions.py     [EMode] the sweep: solve TM00 at each (h,w), native scattering, export fields
-├── emode_export.py                 [EMode-facing] pulls fields/scattering out of an EMode session; builds the core mask
 ├── inspect_emode_outputs.py        [EMode] one-time diagnostic that confirmed EMode's return shapes/units
 │
-├── absorption_model.py             [pure numpy] non-uniform absorption loss from an exported mode
-├── scattering_model.py             [pure numpy] Payne-Lacey-adapted scattering (sidewall + top/bottom)
+│   (emode_export, absorption_model and scattering_model moved to ../emode_common/ on 2026-12-08)
 ├── calibrate_scattering.py         [pure numpy] least-squares fit of the two Payne-Lacey calibration factors
 ├── plot_loss_vs_dimensions.py      [matplotlib] loads results, applies the assumptions dict, makes plots/CSVs
 ├── verify_mode_profiles.py         [matplotlib] TM00 mode-identity check over every exported point
@@ -111,10 +109,11 @@ loss_studies/
 └── *.png, *.eph                    plots and EMode simulation files (the .eph files are gitignored everywhere)
 ```
 
-Used from outside this folder: `shg_mode_survey` imports `absorption_model.py` and
-`scattering_model.py` from here (see [section 9](#9-how-this-is-used-by-shg_mode_survey)).
-`sweep_loss_vs_dimensions.py` and `inspect_emode_outputs.py` import `emode_helpers.py` from
-`../phase_matching_pipeline/`.
+**Shared code lives in `../emode_common/`** (install once per venv with `pip install -e .` from the repo root):
+`emode_export`, `absorption_model`, `scattering_model`, `emode_helpers`, `baseline` (the canonical absorption set
+and roughness) and the survey's `loss_model`. In this manual, "`absorption_model.py`" etc. mean
+`emode_common/absorption_model.py`. The survey imports the same modules (see
+[section 9](#9-how-this-is-used-by-shg_mode_survey)).
 
 ## 4. How the pieces fit together
 
@@ -424,9 +423,9 @@ CSV's `export_path` column holds relative paths, so keep the folder layout.
 
 The SHG survey reuses this folder's physics so the two never disagree:
 
-- `absorption_model.py` and `scattering_model.py` are **imported by the survey** (`survey.py`,
-  `geometry.py`, `loss_model.py` and several analysis scripts add `../loss_studies` to `sys.path`).
-- `shg_mode_survey/loss_model.py` is a thin layer over `absorption_model.py` that adds a
+- `absorption_model.py` and `scattering_model.py` are **shared** (`emode_common`) and imported by the survey
+  (`survey.py`, `geometry.py`, `loss_model.py` and several analysis scripts).
+- `emode_common/loss_model.py` is a thin layer over `absorption_model.py` that adds a
   volume-scattering term, wavelength exponents, and named presets from the GL04/GL03 cutback review.
   With no options set it reproduces the original survey numbers exactly.
 - The survey's pump-band absorption baseline (`survey_config.SETTINGS['pump_absorption_mechanisms']`)
@@ -458,10 +457,9 @@ literature_study/
 ├── data/   the study's own inputs/outputs-as-data      out/   charts, spreadsheet, Word report
 ```
 
-**Dependencies you must know about.** The scripts here still import survey code (`survey_config`,
-`build_assumptions_report`, `geometry`) and read survey-owned inputs (`shg_mode_survey/materials/`,
-`runs/liu_validation.csv`) via a *temporary* `sys.path`/`chdir` to `../shg_mode_survey` -- the one remaining
-place where `loss_studies` reaches into the survey. It goes away with the shared-code package. Pieces that need
+**Dependencies you must know about.** The scripts here import only `emode_common` (no survey *code*). They do
+read survey-owned *data* files -- `shg_mode_survey/materials/` and `runs/liu_validation.csv` -- by path relative to
+the repo, so run them from a full checkout. Pieces that need
 EMode, and therefore stay in `shg_mode_survey/`: `gamma_for_literature.py` (Γ for published geometries ->
 `materials/literature_gamma.csv`), `compute_scattering_models_vs_lambda.py` / `compute_scattering_reference.py`
 (-> `materials/scattering_*.csv`), `validate_survey_loss_vs_liu.py` / `_gl04.py`, `tm10_vs_tm00_loss_cases.py`,

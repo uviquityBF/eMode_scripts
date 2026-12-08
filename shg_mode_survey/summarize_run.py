@@ -22,7 +22,7 @@ import pandas as pd  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 # fixed categorical order (pump identity), never cycled; anything else -> muted gray
 PUMP_COLORS = {'TM00': '#2a78d6', 'TM10': '#eb6834', 'TM01': '#1baf7a', 'TE00': '#eda100',
                'TE01': '#e87ba4', 'TM20': '#008300', 'TE10': '#4a3aa7', 'TM02': '#e34948'}

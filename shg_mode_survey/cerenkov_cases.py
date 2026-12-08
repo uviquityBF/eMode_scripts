@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import cerenkov_fdfd as cf  # noqa: E402
 import cerenkov_run as cr  # noqa: E402
 import cerenkov_scenarios as sc  # noqa: E402
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 import validate_cerenkov_1d_periodic as vp  # noqa: E402
 
 PAIRS = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]

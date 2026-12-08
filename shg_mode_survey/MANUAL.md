@@ -51,6 +51,8 @@ embedded-in-SiN, Cerenkov on thick AlN) with rows numbered in PLAN.md (see
 
 ## 2. Quick start: "I want to…"
 
+**One-time setup per virtual environment** (from the repo root): `pip install -r requirements.txt`, then `pip install -e .` — installs the shared `emode_common` package that every script imports (without it: `ModuleNotFoundError: emode_common`).
+
 Everything is run from **inside this folder**. Use the project's virtual environment,
 `UVPY_venv` (`C:\Users\brent\Documents\Python Virtual Environments\UVPY_venv\Scripts\python.exe`),
 **not** the base Python, which lacks matplotlib. EMode is single-seat: close any EMode session on
@@ -58,7 +60,7 @@ the other machine first.
 
 | I want to… | Run | Needs EMode? |
 |---|---|---|
-| **Use a ready-made launcher** | open `SHG_Survey_Runner.ipynb` (general-purpose: pick a config, launch, monitor, view results, field images, Cerenkov). `SHG_Survey_Driver.ipynb` is the earlier, loaded-family-specific version with materials/geometry checks. | via the notebook |
+| **Use the launcher notebook** | open `SHG_Survey_Runner.ipynb`: environment check, a **new-study wizard** (fill in a form -> generated config + smoke twin -> launch), monitor, results tables, field images, Cerenkov, the three loss cases vs GL04. See [2.1](#21-the-launcher-notebook). `SHG_Survey_Driver.ipynb` is the earlier, loaded-family-specific version with materials/geometry checks. | via the notebook |
 | Run a survey for a config | `python survey.py <run_name> <config_module>` (see [6.1](#61-run-a-survey)) | **yes** |
 | See what a finished run found | `python summarize_run.py <run_name>` | no |
 | Plot the cross-section of every geometry | `python plot_geometry.py <run_name>` | no |
@@ -70,6 +72,23 @@ the other machine first.
 | Find phase-matching near a width for 840 → 420 nm | [section 10](#10-the-840--420-nm-study) | yes (survey) |
 | Check that the code still works | the `test_*.py` files ([6.6](#66-tests)) | no |
 | Rebuild a PDF/Word report | `python build_<name>_report.py` | no |
+
+### 2.1 The launcher notebook
+
+`SHG_Survey_Runner.ipynb` is the entry point if you do not want to use a terminal. Open it in VS Code with the
+`UVPY_venv` kernel and run top to bottom:
+
+| Section | What it does |
+|---|---|
+| 0 | environment check (is `emode_common` installed? is `emodeconnection` importable?) + the fast self-tests |
+| **A1** | **new-study wizard**: set `STUDY_NAME`, `FAMILY`, `FIXED_PARAMS`, `SWEEP` (lists -> every combination is a geometry), the SH window, mode counts, `LOSS_CASE`. It writes `survey_config_<name>.py` and a one-geometry `_smoke` twin, builds every geometry (so a wrong parameter name fails here, not hours later), shows which are new vs already done, and a rough run time |
+| A2 | launch **detached** (commented out by default so a stray re-run cannot start a second sweep): smoke first, then the full study; monitor cell |
+| B–E | tables, summary, geometry/dispersion/field images, Cerenkov, raw field arrays — for any run on this machine (defaults to the newest) |
+| F | the three reference loss cases vs measured GL04 (no EMode), optional GL04/Liu validations (EMode) and literature-chart rebuild |
+
+The generated config is ordinary Python — edit it for anything the form lacks (other families' parameters, custom
+`d_tensors_pm`, a custom pump list). Run outputs live in `runs/` and are not synced by git, so which runs the
+results sections can show depends on the machine.
 
 ## 3. File tree
 
@@ -85,9 +104,8 @@ shg_mode_survey/
 ├── ── CORE (libraries and the main driver) ──────────────────────────────────────────
 │   survey.py              main driver: solve pumps, scan SH, find/screen/refine crossings, checkpoint
 │   survey_config.py       default SETTINGS + GEOMETRIES (edit a COPY of this)
-│   geometry.py            geometry families -> EMode shapes + chi(2)/absorption/Cerenkov metadata + fingerprint
-│   shg_physics.py         NCE, overlap, effective areas, labels, window-artifact test (pure numpy)
-│   loss_model.py          shared post-processed loss formulas + presets (EMode-free)
+│   (geometry, shg_physics and loss_model moved to ../emode_common/ on 2026-12-08; import them as
+│    `from emode_common import geometry as geo`. Install once with `pip install -e .` at the repo root.)
 │   plot_utils.py          shared plotting helpers
 │
 ├── ── CERENKOV / RADIATED SH (all EMode-free) ───────────────────────────────────────
@@ -129,8 +147,8 @@ shg_mode_survey/
 └── runs/          ALL outputs: one folder per run (see 7), plus reports, charts and CSVs   (~1.1 GB locally)
 ```
 
-**What is not a script to run directly:** `geometry.py`, `shg_physics.py`, `loss_model.py`,
-`cerenkov_fdfd.py` and `plot_utils.py` are libraries. `probe_timing.py` is a one-off.
+**What is not a script to run directly:** `cerenkov_fdfd.py` and `plot_utils.py` are libraries (and
+`emode_common/geometry.py`, `shg_physics.py`, `loss_model.py`). `probe_timing.py` is a one-off.
 
 ## 4. How a survey run works
 
@@ -284,7 +302,7 @@ python test_survey.py          # seconds. checkpoint CSV handling
 python test_plot_crossing.py   # needs matplotlib (UVPY_venv)
 python test_cerenkov_fdfd.py   # slow (~2 min). FDFD vs analytic line-source radiation
 python test_cerenkov_model.py  # slow (> 5 min). window fix, substrate options
-python loss_model.py           # self-test of the shared loss model
+python -m emode_common.loss_model   # self-test of the shared loss model (from anywhere)
 ```
 All fast tests passed on 2026-12-08.
 

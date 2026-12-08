@@ -28,13 +28,12 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                 '..', 'phase_matching_pipeline'))
-import emode_helpers as pmh  # noqa: E402
+from emode_common import baseline  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
 
 import numpy as np  # noqa: E402
 
-from emode_export import (  # noqa: E402
+from emode_common.emode_export import (  # noqa: E402
     extract_scattering_components_dB_per_m,
     extract_mode_fields_for_export,
     build_core_mask_from_geometry,
@@ -54,8 +53,8 @@ SUBSTRATE_HEIGHT = 1000.0  # [nm], matches emode_helpers.setup_waveguide's defau
 # core sits directly on top of the substrate at y=SUBSTRATE_HEIGHT, NOT centered in the window.
 
 # --- Sidewall roughness assumptions (fed into EMode's native scattering calc) -------------
-ROUGHNESS_RMS = [2.0, 0.3]  # [nm]  [vertical (sidewall), horizontal (top/bottom)]
-CORRELATION_LENGTH = [50.0, 10.0]  # [nm]
+ROUGHNESS_RMS = baseline.roughness_rms_nm()  # [nm]  [vertical (sidewall), horizontal (top/bottom)]
+CORRELATION_LENGTH = baseline.correlation_length_nm()  # [nm]
 
 # --- Solver settings --------------------------------------------------------------------
 X_RESOLUTION, Y_RESOLUTION = 10.0, 10.0  # [nm]

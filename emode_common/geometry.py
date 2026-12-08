@@ -10,11 +10,8 @@ import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'phase_matching_pipeline'))
-sys.path.insert(0, os.path.join(HERE, '..', 'loss_studies'))
-import emode_helpers as pmh  # noqa: E402
-from emode_export import build_core_mask_from_geometry  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
+from emode_common.emode_export import build_core_mask_from_geometry  # noqa: E402
 
 # AlN Sellmeier (ordinary / extraordinary), same as loss_studies -- x in um.
 AlN_EQ_O = ('(1+2.8032/(1-0.015287/x**2)+0.36335/(1-0.036095/x**2)'

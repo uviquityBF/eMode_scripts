@@ -17,9 +17,7 @@ you want to keep (see the single-seat-license gotcha in CLAUDE.md re: the OTHER 
 import sys
 import os
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                 '..', 'phase_matching_pipeline'))
-import emode_helpers as pmh  # noqa: E402
+from emode_common import emode_helpers as pmh  # noqa: E402
 
 import numpy as np  # noqa: E402
 

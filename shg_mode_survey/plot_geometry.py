@@ -18,7 +18,7 @@ import pandas as pd  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 from plot_utils import savefig_retry  # noqa: E402
 
 # Material -> color, fixed assignment (dataviz skill default categorical palette, slots chosen to

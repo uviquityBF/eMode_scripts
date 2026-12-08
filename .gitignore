@@ -27,3 +27,6 @@ shg_mode_survey/runs/*validation*.log
 
 # literature PDFs live on the shared drive (G:\Shared drives\...\Literature_Material_Loss); local copies stay untracked
 shg_mode_survey/literature/*.pdf
+
+# editable-install metadata for the shared emode_common package (pip install -e .)
+*.egg-info/

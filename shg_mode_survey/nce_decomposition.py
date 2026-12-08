@@ -51,8 +51,8 @@ total_dB = shape_dB + field_dB + sh_loss_dB + pump_loss_dB + length_dB
 """
 import numpy as np
 
-import geometry as geo
-from shg_physics import db_per_m_to_per_m, loss_limited_length
+from emode_common import geometry as geo
+from emode_common.shg_physics import db_per_m_to_per_m, loss_limited_length
 
 L_MAX_M = 0.2  # matches loss_limited_length's own default search ceiling
 

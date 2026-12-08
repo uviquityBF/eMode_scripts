@@ -2,8 +2,8 @@
 
 import numpy as np
 
-import geometry as geo
-import shg_physics as sp
+from emode_common import geometry as geo
+from emode_common import shg_physics as sp
 
 # A toy complex index equation: n=2.0, k=0.5 at every wavelength (x unused).
 CONST_EQ = '2.0+0.5j+0*x'
@@ -139,7 +139,7 @@ def test_tio2_fit_equation_sanity():
     absorbing (k of order 1), pump band should be nearly transparent (k << 1)."""
     import json
     import os
-    with open(os.path.join(geo.HERE, 'materials', 'TiO2_Siefke2016_sellmeier_fit.json')) as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'materials', 'TiO2_Siefke2016_sellmeier_fit.json')) as f:
         eq = json.load(f)['emode_equation_complex']
     k_sh = geo.eval_complex_index_equation(eq, 225.0).imag
     k_pump = geo.eval_complex_index_equation(eq, 450.0).imag
@@ -154,7 +154,7 @@ def test_sinx_fit_equation_sanity():
     essentially transparent (the raw data itself, not just the fit, is ~0 there)."""
     import json
     import os
-    with open(os.path.join(geo.HERE, 'materials', 'SiNx_Beliaev2022_sellmeier_fit.json')) as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'materials', 'SiNx_Beliaev2022_sellmeier_fit.json')) as f:
         eq = json.load(f)['emode_equation_complex']
     k_sh = geo.eval_complex_index_equation(eq, 225.0).imag
     k_pump = geo.eval_complex_index_equation(eq, 450.0).imag

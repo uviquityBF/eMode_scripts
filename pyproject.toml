@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emode-common"
+version = "0.1.0"
+description = "Shared code for the eMode_scripts deliverables (phase matching, loss studies, SHG mode survey)"
+requires-python = ">=3.10"
+# Third-party dependencies are pinned in requirements.txt (numpy, scipy, matplotlib, emodeconnection, ...).
+
+[tool.setuptools]
+packages = ["emode_common"]

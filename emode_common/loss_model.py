@@ -34,9 +34,7 @@ import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'loss_studies'))
-import absorption_model as am  # noqa: E402
+from emode_common import absorption_model as am  # noqa: E402
 
 SH_BAND_MAX_NM = 300.0   # same pump/SH split as survey.calibrated_sh_loss
 
@@ -82,6 +80,20 @@ def bulk_film_loss_dB_per_m(gamma_core, lam_nm, model=None):
     if not v.get('enabled', False) or band_of(lam_nm) not in v.get('bands', ('pump', 'sh')):
         return 0.0
     return float(v['C_dB_per_cm'] * 100.0 * gamma_core * (v.get('lam_ref_nm', 450.0) / lam_nm) ** v.get('p', 4.0))
+
+
+def rescale_baseline_totals(model, scat_dB_per_cm, abs_dB_per_cm, gamma_core, lam_nm):
+    """Total pump loss [dB/cm] that loss-model config `model` would give, computed from a BASELINE evaluation's
+    components: sidewall scattering and absorption (both evaluated with no loss_model, i.e. flat-in-wavelength alpha0) and
+    Gamma_core. Exact, because scattering and absorption are linear in their scale/alpha0 factors and the bulk film term
+    is additive. Handles the model-wide 'absorption_lambda' exponent only (not a per-mechanism 'lambda_exponent').
+    Use it to compare the reference cases on existing results without re-running anything."""
+    s = _band_scale(model, 'scattering_scale', lam_nm)
+    a = _band_scale(model, 'absorption_scale', lam_nm)
+    g = (model or {}).get('absorption_lambda') or {}
+    p, ref = g.get('p', 0.0), g.get('lam_ref_nm', 450.0)
+    ab = abs_dB_per_cm * a * ((ref / lam_nm) ** p if p else 1.0)
+    return s * scat_dB_per_cm + ab + bulk_film_loss_dB_per_m(gamma_core, lam_nm, model) / 100.0
 
 
 def evaluate(core_mask, dx, y, Sz, native_scattering_dB_per_m, mechanisms, lam_nm, model=None):
@@ -188,6 +200,13 @@ def _selftest():
     rsh = evaluate(mask, dx, y, Sz, 100.0, mechs, 225.0, case('gl04_asgrown'))
     assert abs(rsh['scattering_sidewall'] - 100.0) < 1e-9     # pump-band presets leave SH scattering alone
     assert evaluate(mask, dx, y, Sz, 123.0, mechs, 450.0, case('current'))['total'] == r0['total']
+    for nm in list(CASES) + ['gl04_asgrown']:   # helper == full evaluate() for every case, at pump and SH wavelengths
+        for lam in (450.0, 532.0, 225.0):
+            mdl = case(nm)
+            full = evaluate(mask, dx, y, Sz, 5000.0, mechs, lam, mdl)['total'] / 100.0
+            base = evaluate(mask, dx, y, Sz, 0.0, mechs, lam, None)
+            got = rescale_baseline_totals(mdl, 5000.0 / 100.0, base['absorption_interface'] / 100.0, base['gamma_core'], lam)
+            assert abs(full - got) < 1e-9 * max(1.0, abs(full)), (nm, lam, full, got)
     print('loss_model self-test OK  (defaults == old model; volume/lambda/scale switches act)', r0['total'], old)
 
 

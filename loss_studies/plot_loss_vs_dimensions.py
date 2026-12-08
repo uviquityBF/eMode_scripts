@@ -18,8 +18,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D  # noqa: F401 -- registers projection='3d'
 
-import absorption_model as am
-import scattering_model as scm
+from emode_common import absorption_model as am
+from emode_common import baseline
+from emode_common import scattering_model as scm
 CALIBRATION_JSON = 'scattering_calibration.json'  # same file calibrate_scattering.py writes
 from sweep_loss_vs_dimensions import RESULTS_CSV, EQ_O, WAVELENGTH_PUMP, ROUGHNESS_RMS, CORRELATION_LENGTH
 
@@ -34,22 +35,7 @@ from sweep_loss_vs_dimensions import RESULTS_CSV, EQ_O, WAVELENGTH_PUMP, ROUGHNE
 # table in the November 2026 loss slide deck. Sidewall roughness for this set: sigma 2.0 nm, Lc 50 nm;
 # top/bottom 0.3 nm, 10 nm. Evidence level: only C and O have literature anchors; Si impurities and all
 # three sidewall mechanisms are engineering placeholders (docs/AlN_Absorption_Literature_Review.docx).
-MECHANISMS = [
-    {'name': 'Dislocations (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 40.0},
-    {'name': 'C impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 1.5e4 / 4, 'L': 20.0},
-    {'name': 'Si impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 1.0e4 / 4, 'L': 20.0},
-    {'name': 'O impurities (growth interface)', 'localization': 'interface',
-     'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
-    {'name': 'Oxidation ingress (sidewall)', 'localization': 'sidewall',
-     'shape': 'exp', 'alpha0': 2.0e4 / 4, 'L': 20.0},
-    {'name': 'Sidewall contamination (Si)', 'localization': 'sidewall',
-     'shape': 'step', 'alpha0': 1.5e4 / 4, 'L': 15.0},
-    {'name': 'Sidewall damage', 'localization': 'sidewall',
-     'shape': 'exp', 'alpha0': 0.0e4 / 4, 'L': 50.0},
-]
+MECHANISMS = baseline.pump_absorption_mechanisms()   # the canonical set lives in emode_common/baseline.py
 
 # Fixed categorical order (dataviz skill palette, light mode, 8-slot order -- validated for the
 # "lines" chart form at full length) -- color follows mechanism identity, never rank, so this

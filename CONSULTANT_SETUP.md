@@ -32,6 +32,7 @@ cd eMode_scripts
 ```
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -e .      # the shared emode_common package the notebooks import
 ```
 
 ## 6. Set up Claude Code (if you'll be using it)

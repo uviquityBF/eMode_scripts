@@ -17,10 +17,10 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loss_model as lm  # noqa: E402
-import shg_physics as sp  # noqa: E402
+from emode_common import loss_model as lm  # noqa: E402
+from emode_common import shg_physics as sp  # noqa: E402
 import survey_config  # noqa: E402
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 
 SH_ABS_CASES = (43.0, 100.0, 300.0)       # dB/cm flat SH absorption (study band; 100 = what the survey used)
 CASES = list(lm.CASES)

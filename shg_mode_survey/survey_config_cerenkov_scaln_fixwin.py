@@ -15,7 +15,7 @@ import json
 import os
 
 from survey_config_cerenkov_scaln_phase2 import SETTINGS as _P2, D33_D31_BY_COMP, H_CORE, W_CORE
-import geometry as geo
+from emode_common import geometry as geo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, 'materials', 'ScAlN_Baumler2019_sellmeier_fits.json')) as _f:

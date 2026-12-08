@@ -43,7 +43,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_pdf import PdfPages
 
-import geometry as geo
+from emode_common import geometry as geo
 import nce_decomposition as nd
 
 INK, INK_MUTED, INK_FAINT = '#161a2e', '#5c6180', '#9094ad'

@@ -19,7 +19,7 @@ import matplotlib.patches as mpatches
 import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 
-import geometry as geo
+from emode_common import geometry as geo
 from plot_geometry import REGION_COLOR
 
 INK, INK_MUTED, INK_FAINT = '#161a2e', '#5c6180', '#9094ad'

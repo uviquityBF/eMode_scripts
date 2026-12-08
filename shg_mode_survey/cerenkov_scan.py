@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cerenkov_fdfd as cf  # noqa: E402
 import cerenkov_run as cr  # noqa: E402
-import geometry as geo  # noqa: E402
+from emode_common import geometry as geo  # noqa: E402
 
 
 def sapphire_n_o(lam_nm):

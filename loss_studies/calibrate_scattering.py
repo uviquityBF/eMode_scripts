@@ -16,7 +16,7 @@ import json
 import numpy as np
 
 import plot_loss_vs_dimensions as plv
-import scattering_model as scm
+from emode_common import scattering_model as scm
 import sweep_loss_vs_dimensions as sw
 
 CALIBRATION_JSON = 'scattering_calibration.json'
