@@ -78,19 +78,20 @@ notes(s, 'Source: emode_common/baseline.py (single definition), recovered from t
 
 # 2 ---------------------------------------------------------------- three cases
 s = slide('Three reference pump-loss cases', 'Report results under all three; none is "the" answer')
-table(s, 0.6, 1.8, 12.1, [
-    ['Case', 'Role', 'Anchor data', 'Settings relative to baseline'],
-    ['asgrown_gl04', 'pessimistic', 'GL04 as-grown: ~25 dB/cm at 450 nm, nearly independent of width (7 points, χ² = 0.42)',
-     'scattering ×1 (chosen); absorption ×0.15; plus bulk film loss C = 24.5 dB/cm·Γ_core; shared wavelength exponent p = 3.31'],
-    ['gl03_best_inhouse', 'central', 'GL03 post-anneal straight guides: 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm (cutback slope 20.0 ± 6.4 at 350 nm). Best material made in-house',
-     'baseline unchanged (27.1 / 19.0 / 12.6 dB/cm there)'],
-    ['best_published_liu', 'optimistic', 'Liu 2018 single-crystal MOCVD AlN, TE points',
-     'scattering ×0.47 and absorption ×0.47 (model/measured 0.65 / 1.56 / 0.98; TM point still under-predicted, 0.35)'],
-], [2.4, 1.4, 4.3, 4.0], size=13, rowh=0.9)
-tb(s, 0.6, 5.5, 12.1, 1.4, [
-    'Name choice: gl03_best_inhouse describes the material, not a cause. It does not claim the anneal produced the improvement.',
-    'asgrown_gl04 depends on the assumed 14.5 ± 1 dB fibre-chip coupling loss subtracted from straight-guide totals, and cannot measure sidewall roughness: the scattering scale (×1 here) is a modelling choice, not a fit; ×0 to ×1.5 fit equally well. Much of this case is guesswork.',
-], size=14, color=GREY)
+table(s, 0.6, 1.65, 12.1, [
+    ['Parameter', 'asgrown_gl04 (pessimistic)', 'gl03_best_inhouse (central)', 'best_published_liu (optimistic)'],
+    ['Sidewall scattering scale', '1 (chosen, not fitted)', '1', '0.47'],
+    ['Absorption scale', '0.15', '1', '0.47'],
+    ['Absorption wavelength exponent p (ref 450 nm)', '3.31', 'none', 'none'],
+    ['Bulk film loss C [dB/cm × core fraction]', '24.5', '0', '0'],
+    ['Film loss exponent p', '3.31', 'n/a', 'n/a'],
+    ['Anchor data', 'GL04 as-grown, 7 points (χ² = 0.42)', 'GL03 post-anneal: 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm', 'Liu 2018 TE points'],
+    ['Fit quality', 'fits the flat width trend and the 450 → 635 nm fall', 'model 27.1 / 19.0 / 12.6 dB/cm at 250 / 350 / 700 nm', 'model/measured 0.65 / 1.56 / 0.98 (TM 0.35)'],
+    ['Predicted at w = 350 nm, 450 nm', '27.5 dB/cm', '19.0 dB/cm', '8.9 dB/cm'],
+], [3.5, 2.9, 3.0, 2.7], size=12, rowh=0.42)
+tb(s, 0.6, 6.15, 12.1, 0.8, [
+    'Pump band only; SH loss is set separately (5-10 × pump). All scales are relative to the baseline (σ = 1.0 nm, 7 absorption mechanisms). gl03_best_inhouse names the material, not a cause. asgrown_gl04 rests on an assumed 14.5 ± 1 dB coupling loss and cannot measure sidewall roughness; much of it is a modelling choice.',
+], size=12, color=GREY)
 notes(s, 'Defined in emode_common/loss_model.py CASES. The old gl04_* presets are in STALE_CASES.')
 
 # 3 ---------------------------------------------------------------- vs data
