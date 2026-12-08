@@ -1,0 +1,25 @@
+[13:25:27] run 'ridge_840_420_fine' (survey_config_840_420_fine): 4 geometries, 0 already done, 4 to do
+[13:25:27] [1/4] ridge h=350 w=510 sw=5  (601555ccbdf8)
+[13:26:13]   pumps (25s): TM00[A] 1.8325
+[13:35:45]   SH scan (572s): 50 SH tracks, 1 crossings
+[13:35:56]   refine (11s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[13:35:57]   done in 630s; best: TM00->TM20 @ 413.56 nm, NCE 28.7 %/W/cm^2 (refined)
+[13:35:57]   elapsed 10.5 min, est. remaining 31.5 min
+[13:35:57] [2/4] ridge h=350 w=520 sw=5  (785e84bc7d28)
+[13:37:06]   pumps (30s): TM00[A] 1.8351
+[13:47:57]   SH scan (651s): 50 SH tracks, 1 crossings
+[13:48:07]   refine (9s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[13:48:08]   done in 731s; best: TM00->TM20 @ 420.29 nm, NCE 26.1 %/W/cm^2 (refined)
+[13:48:08]   elapsed 22.7 min, est. remaining 22.7 min
+[13:48:08] [3/4] ridge h=350 w=530 sw=5  (5854653b1c8e)
+[13:48:56]   pumps (25s): TM00[A] 1.8376
+[13:58:50]   SH scan (594s): 50 SH tracks, 1 crossings
+[13:59:01]   refine (11s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[13:59:02]   done in 654s; best: TM00->TM20 @ 427.00 nm, NCE 24.1 %/W/cm^2 (refined)
+[13:59:02]   elapsed 33.6 min, est. remaining 11.2 min
+[13:59:02] [4/4] ridge h=350 w=540 sw=5  (d623c13953e5)
+[13:59:55]   pumps (31s): TM00[A] 1.8400
+[14:09:37]   SH scan (581s): 50 SH tracks, 1 crossings
+[14:09:46]   refine (10s): 1 refined, 0 screened-only (0 of those skipped for refinement as window-limited)
+[14:09:47]   done in 645s; best: TM00->TM20 @ 433.80 nm, NCE 21.9 %/W/cm^2 (refined)
+[14:09:47]   elapsed 44.3 min, est. remaining 0.0 min
