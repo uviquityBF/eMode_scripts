@@ -255,6 +255,8 @@ cross-section (`plot_geometry.py`) and the field plots, then run the full sweep.
 | `hybrid` | AlN core **embedded inside** a SiNx shell (Honda et al. 2025 structure) | see the 2026-10-10 correction, [section 11](#11-what-to-distrust-corrections-and-open-items) |
 | `pedestal` | AlN ridge stacked **on top of** a SiNx rib | **archival**: the first (mislabelled) "hybrid" results. Do not re-run. |
 
+**Every run folder, with what it is, size and loss vintage: [`runs/RUNS_INDEX.md`](runs/RUNS_INDEX.md)** (regenerate with `python make_runs_index.py`).
+
 **Study matrix** (row numbers are PLAN.md's "Simulation Study Plan"; run folders under `runs/`):
 
 | Row | Structure | Run folder(s) | Config |
