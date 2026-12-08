@@ -2,7 +2,15 @@
 
 EMode Photonix (`EMode.exe`) photonics simulation scripts, run via the `emodeconnection` Python
 package. Primary work happens across two machines (a laptop and this desktop) that share this repo
-via git — `git pull` before starting work, `pip install -r requirements.txt` in `.venv` if it changed.
+via git — `git pull` before starting work, `pip install -r requirements.txt` in the notebook venv if it
+changed. **The notebooks/scripts run in `UVPY_venv`** (`C:\Users\brent\Documents\Python Virtual
+Environments\UVPY_venv`), not the base Python (which has no matplotlib).
+
+**Start here when returning to the project without Claude:** each deliverable has a `MANUAL.md` with
+a file tree, run commands, theory and open items — `loss_studies/MANUAL.md` and
+`shg_mode_survey/MANUAL.md`. `shg_mode_survey/SHG_Survey_Runner.ipynb` is the existing launcher
+notebook for surveys; `loss_studies/Loss_vs_Dimensions_Dev.ipynb` (Section 8) is the day-to-day
+loss-assumption notebook.
 
 ## Repo layout
 
@@ -14,7 +22,7 @@ via git — `git pull` before starting work, `pip install -r requirements.txt` i
   `emode_helpers.py` so those notebooks still run if reopened.
 - `legacy_scripts/` — everything predating this Claude-assisted work (the original `AlN_2D_*`
   scripts/notebooks etc.). Not maintained, kept for reference only.
-- `loss_vs_dimensions/` — separate deliverable: fundamental-TM00 propagation loss vs. core
+- `loss_studies/` (renamed from `loss_vs_dimensions/` 2026-12-08) — separate deliverable: fundamental-TM00 propagation loss vs. core
   height/width. `sweep_loss_vs_dimensions.py` solves the lossless mode once per (h, w), gets
   native-EMode sidewall scattering loss (`roughness_rms`/`correlation_length` + `em.scattering()`
   — each result row records the roughness/correlation values that produced it, so the
@@ -36,10 +44,11 @@ via git — `git pull` before starting work, `pip install -r requirements.txt` i
   `../phase_matching_pipeline/`. `emode_export.py`'s field-extraction shapes/units are confirmed
   against a live `inspect_emode_outputs.py` run (see its module docstring); only
   `build_core_mask_from_geometry`'s trapezoid convention was cross-checked visually, not against
-  EMode's own permittivity export.
-- `shg_mode_survey/` — new deliverable (Step 1 + 1b built for the ridge; read
-  `shg_mode_survey/PLAN.md` first, `README.md` for running it — incl. the EMode facts found
-  while building it, e.g. `'0A'`/`'0S'` symmetry classes, `max_effective_index` as a target):
+  EMode's own permittivity export. See `loss_studies/MANUAL.md`.
+- `shg_mode_survey/` — deliverable (ridge, rib, loaded, embedded-in-SiN and Cerenkov families all
+  built; read `shg_mode_survey/MANUAL.md` first, then `PLAN.md` for the dated history and
+  `README.md` for terse commands — incl. the EMode facts found while building it, e.g.
+  `'0A'`/`'0S'` symmetry classes, `max_effective_index` as a target):
   per-geometry survey of pump/SH mode pairs for SHG at λ_SH ≈ 215–235 nm — guided phase
   matching (full-tensor overlap, effective areas, NCE, pump+SH loss) plus Cerenkov/leaky
   radiative SH via a driven 2D FDFD solve. Step 1 = existing ridge geometry; Step 2 = geometry
@@ -47,6 +56,18 @@ via git — `git pull` before starting work, `pip install -r requirements.txt` i
   vertical nodes.
 - `.eph` simulation files are gitignored everywhere in the repo (pattern has no leading slash, so it
   applies at any depth) — keep them out of commits regardless of which folder they land in.
+
+## Loss-model baseline (decided 2026-12-08)
+
+One absorption model is shared by `loss_studies` and the survey: the **GL03-matched canonical set**
+(7 mechanisms; Drive doc "Loss Model (9-2026, monarch) Summary & Results" > Actual Inputs Used), with
+**sidewall roughness σ = 2.0 nm** (Lc 50 nm; top/bottom 0.3 nm, 10 nm) in both. The Payne-Lacey
+calibration (`loss_studies/scattering_calibration.json`) is fit only on the common geometries
+(h ≤ 400, w ≤ 800 nm). Caveats you must not lose: the baseline matches GL03 post-anneal at 350 nm wide
+but predicts far less than GL04 as-grown for wide guides; the "anneal" effect on propagation loss is not separable from the re-polish in the GL03 data (450 nm slope 32.3 -> 20.0; per-device drops don't grow with length; no pre-anneal data at other wavelengths); the three sidewall mechanisms are unsupported placeholders; the
+`loss_model.CASES` now holds three refit cases (`asgrown_gl04` / `gl03_best_inhouse` / `best_published_liu`; the old `gl04_*` presets live in `STALE_CASES`); the 100 dB/cm SH loss
+was inverted from device output under the old pump loss. Details: `shg_mode_survey/MANUAL.md` section 9.
+Survey runs solved at σ = 2.5 nm have different fingerprints and are not comparable with new runs.
 
 ## Known gotchas (from hard-won troubleshooting — see `phase_matching_pipeline/reference/EMode_Troubleshooting_Log.md` for full detail)
 

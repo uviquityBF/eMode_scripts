@@ -1,0 +1,655 @@
+# shg_mode_survey — Manual
+
+Written so you can pick the project back up **without Claude**: what the folder does, what to run,
+how the physics works, how to read the results, and what to distrust. It complements, and does not
+replace, three existing documents: [README.md](README.md) (terse command reference),
+[PLAN.md](PLAN.md) (a 1,950-line dated design-and-findings log) and the printed
+`runs/field_guide_report.pdf`. Read this first; go to PLAN.md for the history behind any decision.
+
+*Companion manual for the loss physics: [../loss_studies/MANUAL.md](../loss_studies/MANUAL.md).*
+
+**Contents**
+1. [What this folder does](#1-what-this-folder-does)
+2. [Quick start: "I want to…"](#2-quick-start-i-want-to)
+3. [File tree](#3-file-tree)
+4. [How a survey run works](#4-how-a-survey-run-works)
+5. [Geometry families and the study matrix](#5-geometry-families-and-the-study-matrix)
+6. [Running things](#6-running-things)
+7. [Reading the results](#7-reading-the-results)
+8. [Theory](#8-theory)
+9. [The loss model](#9-the-loss-model)
+10. [The 840 → 420 nm study](#10-the-840--420-nm-study)
+11. [What to distrust: corrections and open items](#11-what-to-distrust-corrections-and-open-items)
+12. [EMode and environment gotchas](#12-emode-and-environment-gotchas)
+13. [Machines, data and git](#13-machines-data-and-git)
+14. [Related documents and planned reorganisation](#14-related-documents-and-planned-reorganisation)
+
+---
+
+## 1. What this folder does
+
+**Question:** for a given waveguide cross-section, which **pump-mode / second-harmonic-mode pairs**
+can generate useful second-harmonic (SH) light, and how efficiently? The default target is
+**λ_SH ≈ 215–235 nm from a ≈ 430–470 nm pump** in AlN. (A second target, 840 → 420 nm, is in
+[section 10](#10-the-840--420-nm-study).)
+
+It surveys two kinds of outcome:
+
+| Channel | What happens | How it is found |
+|---|---|---|
+| **Guided phase matching** | the SH stays in a guided mode whose effective index equals the pump's (e.g. TM00 → TM04) | EMode mode solves across a wavelength scan; a sign change of `n_SH − n_pump` is a phase-match crossing |
+| **Cerenkov / radiated SH** | the SH leaves the guide into the substrate or a slab at a fixed angle; no phase matching needed | a driven 2-D finite-difference solve on the pump's exported field (no EMode) |
+
+For each match it computes the nonlinear overlap, effective areas, normalised conversion
+efficiency (NCE, %/W/cm²), losses at pump and SH, an optimum length and a loss-limited peak
+efficiency. **Mode labels:** `TMmn` / `TEmn` where **m = lateral nodes, n = vertical nodes**.
+Axes: x lateral, y vertical, z propagation; the AlN c-axis is **y**.
+
+The project is organised as a *study matrix* of geometry families (ridge, rib, strip-loaded,
+embedded-in-SiN, Cerenkov on thick AlN) with rows numbered in PLAN.md (see
+[section 5](#5-geometry-families-and-the-study-matrix)).
+
+## 2. Quick start: "I want to…"
+
+Everything is run from **inside this folder**. Use the project's virtual environment,
+`UVPY_venv` (`C:\Users\brent\Documents\Python Virtual Environments\UVPY_venv\Scripts\python.exe`),
+**not** the base Python, which lacks matplotlib. EMode is single-seat: close any EMode session on
+the other machine first.
+
+| I want to… | Run | Needs EMode? |
+|---|---|---|
+| **Use a ready-made launcher** | open `SHG_Survey_Runner.ipynb` (general-purpose: pick a config, launch, monitor, view results, field images, Cerenkov). `SHG_Survey_Driver.ipynb` is the earlier, loaded-family-specific version with materials/geometry checks. | via the notebook |
+| Run a survey for a config | `python survey.py <run_name> <config_module>` (see [6.1](#61-run-a-survey)) | **yes** |
+| See what a finished run found | `python summarize_run.py <run_name>` | no |
+| Plot the cross-section of every geometry | `python plot_geometry.py <run_name>` | no |
+| Plot fields of the best crossings | `python plot_crossing.py <run_name> 20` | no |
+| Plot a dispersion diagram | `python plot_dispersion.py <run> <h> <w>` | no |
+| Recompute loss/labels after a code change | `python reprocess_run.py <run_name> [config_module]` | no |
+| Radiated-SH (Cerenkov) rate for every pump | `python cerenkov_run.py <run_name> [--all] [--d=10]` | no |
+| Ask "what if SH loss were 5–10× pump loss?" | `python guided_sh_loss_ratio.py`, `guided_sh_loss_literature.py`, `guided_loss_cases.py` | no |
+| Find phase-matching near a width for 840 → 420 nm | [section 10](#10-the-840--420-nm-study) | yes (survey) |
+| Check that the code still works | the `test_*.py` files ([6.6](#66-tests)) | no |
+| Rebuild a PDF/Word report | `python build_<name>_report.py` | no |
+
+## 3. File tree
+
+About 100 Python files live here. Grouped by role (annotations are one-liners; the first docstring
+line of each file says more):
+
+```
+shg_mode_survey/
+├── MANUAL.md  README.md  PLAN.md  PayneLacey_Primer.md      documentation
+├── SHG_Survey_Runner.ipynb  SHG_Survey_Driver.ipynb  payne_lacey_explorer.ipynb     notebooks
+│
+├── ── CORE (libraries and the main driver) ──────────────────────────────────────────
+│   survey.py              main driver: solve pumps, scan SH, find/screen/refine crossings, checkpoint
+│   survey_config.py       default SETTINGS + GEOMETRIES (edit a COPY of this)
+│   geometry.py            geometry families -> EMode shapes + chi(2)/absorption/Cerenkov metadata + fingerprint
+│   shg_physics.py         NCE, overlap, effective areas, labels, window-artifact test (pure numpy)
+│   loss_model.py          shared post-processed loss formulas + presets (EMode-free)
+│   plot_utils.py          shared plotting helpers
+│
+├── ── CERENKOV / RADIATED SH (all EMode-free) ───────────────────────────────────────
+│   cerenkov_fdfd.py       driven 2-D vector FDFD solver with PML (the engine)
+│   cerenkov_run.py        driver: radiated-SH rate for every exported pump
+│   cerenkov_cases.py  _scan.py  _scenarios.py  _fom.py  _bandwidth.py  _pump_loss.py  _audit.py
+│   cerenkov_1d.py  cerenkov_1d_map.py     independent 1-D layered reference / slab proxy
+│
+├── ── POST-PROCESSING OF A RUN (EMode-free) ─────────────────────────────────────────
+│   summarize_run.py  reprocess_run.py  extract_subfigure_data.py  nce_decomposition.py
+│   plot_crossing.py  plot_dispersion.py  plot_geometry.py  dn_trace_report.py  tm10_near_tm00.py
+│   make_840_420_charts.py
+│
+├── ── LOSS STUDIES / SCENARIOS ──────────────────────────────────────────────────────
+│   guided_sh_loss_ratio.py  guided_sh_loss_literature.py  guided_loss_cases.py  tm10_vs_tm00_loss_cases.py
+│   compare_pump_loss_assumptions.py
+│   compute_scattering_reference.py  compute_scattering_models_vs_lambda.py  [EMode]
+│   plot_scattering_models.py  plot_loss_overview.py  plot_loss_literature.py  build_loss_chart_table.py
+│   gamma_for_literature.py  validate_survey_loss_vs_liu.py  validate_survey_loss_vs_gl04.py  [EMode]
+│
+├── ── REPORTS (PDF / Word) ──────────────────────────────────────────────────────────
+│   build_assumptions_report.py  build_field_guide_report.py  build_study_plan_report.py
+│   build_subfigure_report.py  build_hybrid_subfigure_report.py  build_aln_loss_report.py
+│   build_literature_report.py
+│
+├── ── CONFIGS: survey_config_*.py  (44 files) ───────────────────────────────────────
+│   _ridge_sweep   _rib_unloaded   _loaded   _loaded_sin   _loaded_scaln_{low,mid,high}
+│   _hybrid   _hybrid_sweep   _hybrid_vertical   _pedestal*  (ARCHIVAL, see 5)
+│   _cerenkov_scaln_{angle,phase2,fixwin,hw,bw}   _grid  _wide
+│   _840_420  _840_420_fine  _840_420_sens  _840_420_sens2
+│   every one has a  *_smoke.py  twin: a one-geometry sanity run to do BEFORE the full sweep
+│
+├── ── TESTS (no EMode unless noted) ─────────────────────────────────────────────────
+│   test_shg_physics  test_geometry  test_survey  test_plot_crossing  test_cerenkov_fdfd (slow)  test_cerenkov_model (slow)
+│   validate_cerenkov_1d.py  validate_cerenkov_1d_periodic.py
+│
+├── materials/     AlN / ScAlN / SiNx / TiO2 n,k tables and the Sellmeier fit scripts; aln_fits_extended_range.json;
+│                  literature_loss_points.csv; scattering reference CSVs
+├── literature/    reference PDFs   handoff/   three "seed prompt" notes (840->420, TM10, literature loss)
+└── runs/          ALL outputs: one folder per run (see 7), plus reports, charts and CSVs   (~1.1 GB locally)
+```
+
+**What is not a script to run directly:** `geometry.py`, `shg_physics.py`, `loss_model.py`,
+`cerenkov_fdfd.py` and `plot_utils.py` are libraries. `probe_timing.py` is a one-off.
+
+## 4. How a survey run works
+
+`python survey.py <run_name> <config_module>` loops over the config's `GEOMETRIES`. **One geometry
+is the unit of work, in a fresh EMode session**, so an EMode crash costs only that geometry.
+
+For each geometry:
+
+1. **Pump modes.** Solve both x-symmetry classes — `'0A'` (Ey-even: TM00, TM01, TM20, TE10…) and
+   `'0S'` (Ey-odd: TM10, TE00…) — at a few pump wavelengths across the window. Keep the lowest
+   `num_pump_tm` TM-like (and optionally `num_pump_te` TE-like) modes, **track** them across
+   wavelength by field similarity (raw mode index reshuffles), and interpolate `n_eff(λ)`.
+   Pumps with `n_eff` within `pump_group_span` share one SH solve per step.
+2. **SH scan.** At each `λ_SH` step (default 1 nm over 215–235 nm) and for each pump group, solve
+   **class `'0A'` only** for the `num_sh_modes` modes nearest the pump's `n_eff`. Using only the
+   x-even class is not a shortcut: in an x-mirror-symmetric structure an x-odd SH mode has *exactly
+   zero* overlap with any pump (see [8.3](#83-symmetry-selection-rule)). SH modes are tracked
+   step-to-step; a **sign change of `n_SH − n_pump` along a track is a phase-match crossing**.
+3. **Screening.** Every crossing is screened immediately from fields already in memory (overlap and
+   NCE). Crossings whose SH field has not decayed by the simulation-window edge
+   (`lateral_edge_ratio > max_sh_edge_ratio`, default 0.02) are **window/box-mode artifacts**, not
+   confined modes, and are excluded.
+4. **Refinement.** The best `refine_top_n` (default 8) crossings by screened NCE are re-solved at
+   the crossing wavelength, re-identified, and given the full figures of merit, native scattering,
+   post-processed absorption, loss-limited efficiency, and an exported field file (`.npz`). The
+   rest stay in `crossings.csv` with `status = screened`.
+5. **Cerenkov flags** per pump: for every material region, is `n_region(λ_SH) > n_eff,pump`? If so
+   the Cerenkov angle is `acos(n_eff,pump / n_region)` and the region is flagged bulk or finite.
+
+**Checkpoint / resume.** Each geometry has a **fingerprint** (a hash of family + parameters +
+material equations + d-tensors + solver settings). A geometry marked `ok` with the same fingerprint
+is skipped; `failed` ones are retried. **Changing any setting, except the absorption mechanisms and
+the `loss_model` key, changes the fingerprint and forces a re-solve** — that is how stale results
+are avoided. Old rows stay in the CSVs. (Roughness is in the fingerprint; the absorption
+mechanisms are not, because they are cheap to reprocess from the exported fields.)
+
+**Timing** (desktop, 10 nm mesh, 21-step window, 5 pumps): about 5 min per ridge geometry (pumps
+≈ 35 s, SH scan 3–4 min, refining 8 crossings ≈ 70 s). `cerenkov_run.py` is about 40 s per pump.
+Knobs: `lambda_step` (2 nm halves the scan but risks losing mode tracks), `num_sh_modes`,
+`refine_top_n`, `resolution`.
+
+**Run order that avoids wasted hours:** run the `*_smoke.py` config first (one geometry), check the
+cross-section (`plot_geometry.py`) and the field plots, then run the full sweep.
+
+## 5. Geometry families and the study matrix
+
+`geometry.make_geometry(family, params)` builds each structure. Implemented families:
+
+| Family | Structure | Notes |
+|---|---|---|
+| `ridge` | trapezoidal AlN ridge, fully etched, on sapphire, conformal SiO₂ top clad | the baseline; `h_core`, `w_core` (the **bottom** width), `sidewall_angle` (default 5°) |
+| `loaded` | AlN film with an optional strip (TiO₂/SiN/ScAlN) on top, optional partial etch | `h_s = 0` gives a bare rib; `etch_depth = 0` gives a strip-loaded guide |
+| `hybrid` | AlN core **embedded inside** a SiNx shell (Honda et al. 2025 structure) | see the 2026-10-10 correction, [section 11](#11-what-to-distrust-corrections-and-open-items) |
+| `pedestal` | AlN ridge stacked **on top of** a SiNx rib | **archival**: the first (mislabelled) "hybrid" results. Do not re-run. |
+
+**Study matrix** (row numbers are PLAN.md's "Simulation Study Plan"; run folders under `runs/`):
+
+| Row | Structure | Run folder(s) | Config |
+|---|---|---|---|
+| 1 | AlN ridge, h 300/350/400 × w 300–800 | `row1_ridge`, `row1_ridge_v1` | `survey_config_ridge_sweep` |
+| 1.2 | AlN rib, no strip | `row1_2_rib_unloaded` | `survey_config_rib_unloaded` |
+| 3 | TiO₂ strip | `row3_loaded_tio2` | `survey_config_loaded` |
+| 4 | SiN strip | `row4_loaded_sin` | `survey_config_loaded_sin` |
+| 5.1 / 5.3 / 5.2 | ScAlN strip, 9 / 23 / 41 % Sc | `row5_loaded_scaln_{low,mid,high}` | `survey_config_loaded_scaln_*` |
+| 6a / 6b | AlN core in SiN shell, lateral / vertical sweeps | `row6_hybrid_lateral`, `row6_hybrid_vertical` | `survey_config_hybrid_*` |
+| 8 | ScAlN ridge on thick AlN, Cerenkov | `cerenkov_hw`, `cerenkov_fixwin`, `cerenkov_bw_*` | `survey_config_cerenkov_scaln_*` |
+| — | 840 → 420 nm ridge study | `ridge_840_420*` | `survey_config_840_420*` |
+| 2, 7, 9, 10 | ScAlN ridge, embedded ScAlN, GaAlN Cerenkov, substrate swap | **not run** | — |
+
+All rows: Al₂O₃ substrate, SiO₂ top clad, 5° sidewalls; pump 430–470 nm, SH scanned 215–235 nm
+(except the 840 → 420 study).
+
+**Headline findings as of the November 2026 deck** (check PLAN.md before quoting; the loss numbers
+rest on the assumptions in [section 9](#9-the-loss-model)):
+
+- The plain AlN ridge is the benchmark: loss-limited peak ≈ 1.3×10⁻² %/W near h = 350, w = 400 nm
+  (TM00 → TM04, label approximate). The highest *lossless* NCE (14.9, TM10 → TM60) has an SH that
+  scatters ≈ 1,100 dB/cm.
+- Strip and shell loading do not pay: TiO₂, SiN and the SiN shell absorb the SH strongly; ScAlN
+  strips scale as 1/s² with the ScAlN absorption.
+- The Honda-type TM00 → TM20 mechanism was **not found** in the embedded family (0 of 376 refined
+  crossings); the closest analogues carry extra vertical nodes.
+- A thin ScAlN-core Cerenkov ridge beats ScAlN-strip guided designs by ≥ 16× and approaches the
+  ridge only if the (disputed) d33 enhancement is real. **d33 of ScAlN is the decisive unknown.**
+
+## 6. Running things
+
+### 6.1 Run a survey
+
+1. Copy a config (e.g. `survey_config_ridge_sweep.py`), edit `GEOMETRIES` and `SETTINGS`. A config
+   normally starts `from survey_config import SETTINGS as _BASE` and overrides only what differs.
+2. Run its smoke twin first.
+3. Start the real run **detached** so closing the terminal does not kill it (PowerShell):
+   ```
+   Start-Process -FilePath "C:\Users\brent\Documents\Python Virtual Environments\UVPY_venv\Scripts\python.exe" `
+     -ArgumentList '-u','survey.py','<run_name>','<config_module>' `
+     -WorkingDirectory (Get-Location) -WindowStyle Hidden `
+     -RedirectStandardOutput survey_stdout_<run_name>.log -RedirectStandardError survey_stdout_<run_name>.err.log
+   ```
+   (`SHG_Survey_Runner.ipynb` section A does the same from a cell.)
+4. Watch `runs/<run_name>/progress.log` — one line per stage, with an ETA after each geometry.
+5. Interrupted or crashed: **start the same command again.** `ok` geometries are skipped.
+   Adding `--pumps-only` to the command solves and exports the pump modes only (no SH scan); the
+   Cerenkov configs use this, since the radiated-SH calculation needs only the pump fields.
+
+### 6.2 Post-process a run (no EMode)
+
+```
+python summarize_run.py <run>          # runs/<run>/summary/: summary.md, ranking CSVs, plots
+python plot_geometry.py <run>          # summary/geometry/: cross-section of every geometry
+python plot_crossing.py <run> 20       # plots/: pump |E|, SH Re(Ey)/Re(Ex), nonlinear drive, for the top 20
+python plot_dispersion.py <run> <h> <w> [traces_run] [out.png]
+python reprocess_run.py <run> [config] # recompute losses/labels from exports after a code or loss change
+python dn_trace_report.py <run>        # closest approach / zero crossing of every SH track vs the pump
+```
+
+`traces/` and `exports/` are required by several of these and are **not in git** (section 13).
+
+### 6.3 Cerenkov / radiated SH
+
+```
+python cerenkov_run.py <run> [--all] [--d=10] [--config=<module>] [--aniso-substrate]
+```
+Reads the run's pump exports and writes the radiated-SH rate κ (%/W/cm) per pump; about 40 s per
+pump. Scenario tools build on it: `cerenkov_cases.py` (loss-case × d33 grid), `cerenkov_scan.py`,
+`cerenkov_fom.py` (common figure of merit vs guided rows), `cerenkov_bandwidth.py`,
+`cerenkov_pump_loss.py`, `cerenkov_audit.py` (flags artifacts such as clipped windows or unbound
+pumps). Independent checks: `validate_cerenkov_1d.py`, `validate_cerenkov_1d_periodic.py`.
+
+### 6.4 Loss scenarios (EMode-free; read `crossings.csv`)
+
+`guided_sh_loss_ratio.py` (sensitivity to SH-loss ÷ pump-loss), `guided_sh_loss_literature.py`
+(literature-informed SH loss), `guided_loss_cases.py` (ScAlN-strip rows under the Cerenkov loss
+cases), `tm10_vs_tm00_loss_cases.py`, `compare_pump_loss_assumptions.py`, `nce_decomposition.py`
+(exact dB-additive split of NCE into factors, for the waterfall chart).
+
+### 6.5 Reports and charts
+
+`build_*_report.py` rebuild the PDFs/Word files in `runs/`; `plot_loss_overview.py`,
+`plot_loss_literature.py`, `plot_scattering_models.py`, `build_loss_chart_table.py` rebuild the
+loss charts and the spreadsheet; `make_840_420_charts.py` the 840 → 420 charts.
+
+### 6.6 Tests
+
+```
+python test_shg_physics.py     # seconds. NCE vs the textbook plane-wave limit, selection rules
+python test_geometry.py        # seconds. masks tile correctly, material fits sane
+python test_survey.py          # seconds. checkpoint CSV handling
+python test_plot_crossing.py   # needs matplotlib (UVPY_venv)
+python test_cerenkov_fdfd.py   # slow (~2 min). FDFD vs analytic line-source radiation
+python test_cerenkov_model.py  # slow (> 5 min). window fix, substrate options
+python loss_model.py           # self-test of the shared loss model
+```
+All fast tests passed on 2026-12-08.
+
+## 7. Reading the results
+
+Each run is `runs/<run_name>/`:
+
+| File | Content |
+|---|---|
+| `geometries.csv` | per geometry: fingerprint, status (`ok`/`failed` + error), number of crossings, seconds |
+| `pump_modes.csv` | per pump: label, `n_eff`, loss, effective area, Cerenkov flags, export path |
+| `crossings.csv` | **every guided phase match** (the main table) |
+| `progress.log` | one line per stage, ETA |
+| `traces/<fp>.npz` | `n_eff(λ)` of the pumps and all SH tracks — for dispersion diagrams (git-ignored) |
+| `exports/*.npz` | fields normalised to 1 W, for refined pairs and every pump (git-ignored) |
+
+**Key `crossings.csv` columns.** `pump_label`, `sh_label` (TMmn; high-order labels are approximate
+and may carry a `?`); `wavelength_sh` (the crossing); `n_eff_pump`, `n_eff_sh`;
+`eta_pct_per_W_cm2` (**NCE, lossless**); `overlap_shape`, `overlap_linear_emode`;
+`A_eff_pump_um2`, `A_eff_sh_um2`; `pump_/sh_scattering_dB_per_m`, `pump_/sh_absorption_dB_per_m`,
+`sh_calibrated_dB_per_m`; `L_opt_mm`, `peak_efficiency_pct_per_W` (**loss-limited peak**);
+`share_d33/d31/d15` (which tensor element carries the overlap); `status` (`refined` or
+`screened`); `sh_edge_ratio` (window-artifact test); `export_path`.
+
+**Which ranking to trust.** *NCE ignores loss, so it ranks the absorbing designs first* (it put the
+TiO₂ strip, ScAlN 41 % strip and the embedded SiN rows on top). The **loss-limited peak
+efficiency** is the decision metric, and it inherits every assumption in
+[section 9](#9-the-loss-model). Screened rows have an in-scan NCE estimate and **no** loss-limited
+peak.
+
+## 8. Theory
+
+### 8.1 Nonlinear overlap and NCE
+
+For modes normalised to 1 W and an undepleted pump at perfect phase matching, coupled-mode theory
+gives
+
+```
+dA_SH/dz = (ω_SH ε₀ / 4) · O · A_p²           O = ∫ E_SH* · (d : E_p E_p) dA        [over χ(2) regions]
+NCE  η_norm = (ω_SH ε₀ / 4)² |O|²             [1/(W m²)],  reported in %/W/cm²
+```
+
+where the nonlinear polarisation uses the full wurtzite (6mm, c ∥ y) tensor:
+
+```
+P_x = 2 ε₀ d15 Ex Ey        P_z = 2 ε₀ d15 Ez Ey        P_y = ε₀ [ d31 (Ex² + Ez²) + d33 Ey² ]
+```
+
+This reduces to the textbook `8π² d² / (ε₀ c n_p² n_SH λ_p² A)` for plane waves (tested in
+`test_shg_physics.py`). Working values: AlN d33 = 4.7 pm/V, d31 ≈ d15 ≈ 0.1 pm/V (Kleinman symmetry
+assumed unless data says otherwise). In pure AlN the d31 channels are about (0.1/4.7)² ≈ 5×10⁻⁴ of
+d33 — not competitive; in ScAlN, d31 ≈ 5 pm/V matters for TE pumps. The literature on ScAlN d33
+**disagrees** (sputtered: 15.8 to 62 pm/V for 10–36 % Sc; MBE: ≈ 0 within error), which is the
+largest single uncertainty in the ScAlN rows.
+
+### 8.2 Phase matching, tracking and effective areas
+
+A crossing is where `n_eff,pump(2λ) − Re n_eff,SH(λ)` changes sign as `λ_SH` is scanned. Because
+raw mode indices reshuffle (they can jump by 7+ for a modest width change), modes are matched
+step-to-step by **field similarity**, not by index. Effective areas `A_eff = (∫|E|² dA)² / ∫|E|⁴ dA` (µm², whole window)
+are reported for pump and SH. Perfect phase matching (zero pump linewidth) is assumed;
+real bandwidth is a separate estimate (`cerenkov_bandwidth.py` compares Cerenkov with guided
+tolerance).
+
+### 8.3 Symmetry selection rule
+
+If the structure is x-mirror-symmetric, pump ⊗ pump is always x-even, so the SH mode **must** be
+x-even (even `m`) for *every* pump mode and every tensor component. The survey therefore solves
+only the `'0A'` class for SH modes and logs the rest as symmetry-forbidden (numerical residue
+≈ 10⁻¹⁶ relative). There is no vertical selection rule (the substrate breaks y-symmetry). **The rule
+is valid only for symmetric geometries**; an offset strip, unequal sidewalls or a tilted c-axis
+must disable it (`sh_bc` in `survey.py`).
+
+### 8.4 Loss and optimum length
+
+With power-loss coefficients `α_p` (pump) and `α_s` (SH), undepleted pump:
+
+```
+P_SH(L) = η_norm · P_p² · L_eff²
+L_eff(L) = e^(−α_s L/2) · (e^(ΔL) − 1) / Δ,      Δ = α_s/2 − α_p          (L_eff → L when lossless)
+```
+
+The code scans `L` from 1 µm to 0.2 m, finds the `L` that maximises `L_eff` (`L_opt_mm`), and
+reports the **peak efficiency** `η_norm · L_eff,max²`. NCE itself is unchanged by loss.
+
+### 8.5 Cerenkov (radiated SH) — the driven solve
+
+The pump (1 W, field `E_p`, index `n_p`) drives a polarisation sheet that is **fixed** at axial
+wavevector `k_z = 2β_p`, so the SH cannot be a guided mode and leaves transversely at a constant
+rate per unit length. The solver (`cerenkov_fdfd.py`) solves, on the cross-section with
+stretched-coordinate PML on all sides,
+
+```
+curl curl E − k0² ε(x,y) E = k0² P_NL / ε₀             (∂z → i k_z, ε complex at λ_SH)
+dP_SH/dz = κ_C · P_pump²                                κ_C reported in %/W/cm
+P_SH(L)  = κ_C P_p0² (1 − e^(−2 α_p L)) / (2 α_p)       linear in L, unlike L² for guided SHG
+```
+
+κ is the Poynting flux through a box just inside the PML, split by side (substrate / top clad /
+left / right), and cross-checked against the work done by the source
+`(ω/2) ∫ Im(P_NL* · E) dA`. **Validation:** matches analytic line-source radiation to < 1 %, and
+flux equals source work to 0.1 %. If a guided SH mode has `n_eff ≈ n_p`, the driven problem
+resonates; that is the guided phase-matched case and the solver reports the field energy to flag it.
+
+**Physical caveats found along the way:** emission from a high-index AlN core into sapphire is
+strongly suppressed even when index-allowed (the SH transverse wavelength inside the core, about
+130 nm, is far shorter than the source, so emission cancels; κ ≈ 10⁻⁵ %/W/cm in a test). Efficient
+Cerenkov needs the nonlinear layer embedded in a cladding whose SH index is close to `n_eff,pump`.
+Absorption in the core matters: with absorbing ScAlN, ≈ 99.9 % of generated SH is absorbed and only
+a skin near the substrate interface radiates, which is why thin cores win. The pump must also be
+**bound** (`pump_is_bound`; for the ScAlN-on-AlN rows TM00 needs Sc ≳ 27.5 %).
+
+### 8.6 Window / box-mode artifacts
+
+The simulation window has hard walls. An SH "mode" whose field has not decayed by the window edge
+(`lateral_edge_ratio`) is a box mode of the window — part of the radiation continuum — not a
+confined mode, and mimics a real one. **98.2 % of screened crossings in the loaded family were
+such artifacts.** They are rejected at screening time (`max_sh_edge_ratio = 0.02`), so the refine
+budget goes to real candidates. SH modes whose `n_eff` is below the largest cladding/substrate
+index at that wavelength are likewise radiation, belong to the Cerenkov channel, and are excluded
+from guided matching.
+
+## 9. The loss model
+
+Loss enters the headline metric (loss-limited peak efficiency), so it is the most assumption-laden
+part of the project. Full detail and the physics of each term:
+[../loss_studies/MANUAL.md](../loss_studies/MANUAL.md). In summary:
+
+| Term | Pump (~450 nm) | SH (~225 nm) |
+|---|---|---|
+| Roughness scattering | EMode-native `em.scattering()` (σ = 2.0 nm sidewall since 2026-12-08, was 2.5; 0.3 nm top/bottom; Lc 50 / 10 nm) | same, on the SH mode |
+| Interface / sidewall absorption | post-processed `absorption_model` mechanisms (`pump_absorption_mechanisms`) | none (`sh_absorption_mechanisms = []`) |
+| Bulk absorption of strip/shell materials | — | from fitted n,k: TiO₂, SiNx, ScAlN (Bäumler fit, extrapolated), confinement-weighted |
+| AlN's own SH absorption | — | **flat 100 dB/cm, confinement-weighted** (an empirical calibration, range 15–680 dB/cm) |
+
+**What is measured and what is assumed:**
+
+- **SH loss is an assumption, not a measurement.** 100 dB/cm is ≈ 5.4× the ridge's modelled pump
+  loss (19.6 dB/cm); the working rule is **SH loss = 5–10× pump loss**. Adding the 100 dB/cm term
+  lowers the ridge peak efficiency by 1.6× (median), up to 10.8×. Treat results as sensitivity
+  studies (`guided_sh_loss_ratio.py`).
+- **AlN's own measured k was rejected as the SH loss** (the ellipsometry value implies ≈ 10⁵ dB/cm,
+  3–4 orders above what devices permit); the device-calibrated 100 dB/cm replaces it.
+- **Strip and shell materials absorb the SH hard:** k at 225 nm is 3–5 orders above the assumed AlN
+  loss, so *any* SH overlap with TiO₂, SiN or ScAlN carries ≈ 10⁵–10⁶ dB/cm.
+- **Scattering vs wavelength is unresolved.** For a fixed ridge (Lc = 50 nm) EMode scattering
+  *falls* toward the UV (8.0 → 4.6 dB/cm, 450 → 220 nm) while Payne-Lacey *rises* ≈ 1.5×; the
+  literature trend is steeper (≈ λ⁻⁴). The TM04 / TM00 loss ratio is 9× at Lc = 2 nm, 4× at 10 nm,
+  2× at 50 nm, so a 5–10× SH/pump ratio needs a short correlation length.
+
+**Pump absorption baseline (changed 2026-12-08).** `survey_config.py` now carries the same
+**GL03-matched, canonical absorption set** as `loss_studies` (seven mechanisms, four at the growth
+interface and three at the sidewalls). Before this the survey used an older interface-only baseline.
+Sidewall roughness also changed from 2.5 to 2.0 nm. Absorption mechanisms are not in the geometry
+fingerprint but **roughness is**, so every geometry now has a new fingerprint: runs solved earlier are kept
+but never resumed, and a re-run solves everything again. **Existing reports and `reprocess_run.py` outputs
+describe the old baseline until rebuilt.**
+
+**Validation after the switch (run 2026-12-08: new absorption set, σ = 2.0 nm; GL04 12 cases and Liu 4
+cases, all solved).** Predicted vs measured loss, dB/cm. Measured GL04 450 nm values are straight-guide
+totals minus an assumed 14.5 dB coupling over 0.3 cm; the slopes are the 2026-11-17 cutback fits. The
+"old" column is the 2026-11-03 baseline at σ = 2.5 nm.
+
+| GL04, 450 nm, by width | measured | old | **new** (scat + abs) |
+|---|---|---|---|
+| 250 nm | 29.5 | 39.6 | **31.1** (17.4 + 13.8) |
+| 350 nm | 27.9 | 23.1 | **16.5** (7.3 + 9.1) |
+| 700 nm | 25.7 | 12.9 | **6.7** (1.1 + 5.6) |
+| 1200 nm | 25.4 | 11.5 | **5.3** (0.3 + 5.0) |
+
+| GL04, 350 nm wide | measured | old | **new** |
+|---|---|---|---|
+| 450 nm | 26.0 ± 4.2 | 23.1 | **16.5** |
+| 532 nm | 17.3 ± 4.6 | 22.5 | **16.3** |
+| 635 nm | 7.8 ± 3.7 | 21.2 | **15.6** |
+
+| Liu 2018 (single-crystal MOCVD AlN) | Liu measured | old | **new** (scat + abs) |
+|---|---|---|---|
+| TE 390 nm, 800 nm wide | 8.0 | 17.6 (2.2×) | **11.2** (1.4×) |
+| TE 455 nm, 800 nm wide | 3.5 | 17.3 (4.9×) | **11.0** (3.1×) |
+| TE 390 nm, 400 nm wide | 20.2 | 106 (5.3×) | **71.0** (3.5×) |
+| TM 390 nm, 600 nm wide | 9.6 | 8.4 (0.9×) | **5.6** (0.6×) |
+
+What this shows:
+
+1. σ = 2.0 nm lowers EMode's sidewall scattering to 0.64–0.69× (the σ² scaling), and the new absorption
+   set lowers the absorption for guides wider than about 300 nm (×0.78 at 350 nm, ×0.45 at 1200 nm; the old
+   set was nearly width-independent).
+2. At 350 nm wide the new total is 16.5 dB/cm: within about 0.5σ of **GL03 post-anneal** (20.0 ± 6.4),
+   which is what the set was tuned to, but about 2.3σ **below GL04 as-grown** (26.0 ± 4.2), an
+   unannealed and different lot.
+3. For wide guides the model gives about a fifth of the measured GL04 floor (5.3 vs 25.4 dB/cm).
+4. The measured fall with wavelength (26 → 7.8 dB/cm, 450 → 635 nm) is still not reproduced (model
+   16.5 → 15.6); that needs the `absorption_lambda` exponent.
+5. Against the published low-loss Liu devices the model is now closer (over-predicting by 1.4–3.5×
+   instead of 2.2–5.3×) but under-predicts the TM case. The model therefore sits **between** a good
+   published device and our as-grown GL04.
+6. **The `gl04_*` presets cannot be reused as they are.** An indicative 3-parameter refit of the new
+   baseline to the seven GL04 numbers fits poorly (χ² ≈ 143, against 0.44 for the old baseline, which
+   reproduces the November refit), because the width trend of the new absorption is wrong for a flat floor.
+
+**Risks of treating the baseline as an "annealed GL03" model** (estimates marked ≈ are scaled from stored
+values, not re-run):
+
+- *The anneal is not demonstrated.* GL03 is the only annealed lot, and its pre → post drop in total loss
+  does not grow with length, so it may be coupling or polish rather than propagation loss; only three
+  usable points over a 0.2 cm baseline, and the slope changes sign depending on one outlier device.
+- *The width trend comes from placeholders.* In the new set the three sidewall mechanisms have no
+  literature support, yet they supply about 50 % of the absorption at w = 300 nm and 35 % at w = 400 nm
+  (12 % at 700 nm). Only the C and O terms are literature-anchored (≈ a third of the absorption at
+  w = 400 nm). The good GL03 match is therefore a tuned fit and may not transfer to the rib, loaded or
+  hybrid families, where the sidewall exposure differs.
+- *Optimistic for as-grown material and wide guides*, and flat in wavelength (items 2–4).
+- *The SH calibration drifts.* The 100 dB/cm SH loss was inverted from measured device output using the
+  pump loss of the time. Re-doing that inversion for the ridge h = 350, w = 500, TM00 → TM04 device
+  (the stored peak 1.22×10⁻² %/W was reproduced exactly as a check) with the new pump loss
+  (≈ 9.3 dB/cm vs 15.8) needs about **25–29 % more SH loss** (e.g. 224 → 280 dB/cm at 30 % coupling,
+  20 nW), the SH/pump loss ratio moves from 6.4× to ≈ 10× (the edge of the 5–10× working rule), and the
+  forward prediction at 30 % coupling rises from ≈ 100 nW to ≈ 156 nW. Modelled efficiencies for the
+  ridge are therefore ≈ 1.5× higher than before.
+- *Mixed provenance.* Existing survey runs were solved at σ = 2.5 nm with the old absorption set.
+  Absorption can be refreshed with `reprocess_run.py`, but scattering cannot; reports, charts and the
+  spreadsheet that embed the old model's predictions (Literature_Loss_Report, loss_overview chart, the
+  Liu "×N" labels, aln_loss_report) describe the old baseline until rebuilt.
+
+**The three reference loss cases (2026-12-08).** `loss_model.CASES` now holds three named pump-band
+cases, each an EMode-free fit to measured data (SH-band loss is untouched; set it separately,
+e.g. as 5-10x pump):
+
+| Case | Anchor | Settings |
+|---|---|---|
+| `asgrown_gl04` (pessimistic) | GL04 as-grown: ~25 dB/cm, nearly width-independent (7 points, χ² = 0.37) | scattering ×0, absorption ×0.66, bulk film loss C = 22.9 dB/cm · Γ_core, shared wavelength exponent p = 3.24. `asgrown_gl04_scat_hi` allows scattering ×0.3 (still χ² < 1.4). |
+| `gl03_best_inhouse` (central) | GL03 post-anneal 20.0 ± 6.4 dB/cm at 350 nm, 450 nm: the best material made in-house (name does not claim the anneal caused it) | the baseline unchanged (16.5 dB/cm there) |
+| `best_published_liu` (optimistic) | Liu 2018 TE points | baseline ×0.40 on scattering and absorption (model/measured 0.56 / 1.26 / 1.41; the TM point stays under-predicted at 0.24) |
+
+Why `asgrown_gl04` needed a new term: GL04 loss is flat in width, while the baseline is
+sidewall-dominated (31 dB/cm at w = 250 nm, 5 at 1200 nm), and no rescaling of scattering,
+absorption and exponent reproduces it (χ² ≈ 143). The bulk film loss term (formerly `volume_scattering`; it already existed in
+`loss_model`, off by default) is weighted by core power, so it is nearly width-independent; with it the
+fit works. **Logging.** Since 2026-12-08 the survey writes three separate pump loss columns -- `pump_scattering_dB_per_m` (sidewall only), `pump_absorption_dB_per_m` (localized absorption mechanisms + bulk material terms) and `pump_bulk_film_loss_dB_per_m` -- and the same three for SH (`sh_bulk_film_loss_dB_per_m`); `pump_modes.csv` has `bulk_film_loss_dB_per_m`. The column is 0 unless `loss_model` enables `bulk_film_loss` (only the `asgrown_gl04*` cases do). Total loss = scattering + absorption + bulk film. Every script that sums losses (`nce_decomposition`, `extract_subfigure_data`, `tm10_near_tm00`, `guided_loss_cases`, `guided_sh_loss_ratio`, `guided_sh_loss_literature`, `build_aln_loss_report`) adds the bulk film columns when present (missing = 0, so older runs are unchanged); `summarize_run` lists them. Any new script that totals loss must do the same. Caveats: the flatness rests on the assumed 14.5 ± 1 dB coupling loss; the data constrain
+the sidewall scattering only to ≲ 0.4 of the baseline; the 450/532/635 nm slopes fix only the combined wavelength slope: absorption and bulk-film exponents are degenerate (p_abs 0→6 with p_vol 5.4→2.6 all give χ² 0.36–0.84), so the shared p = 3.24 is one point on that line; the bulk term could equally be uniform defect absorption as film scattering. The
+anneal effect itself: GL03 450 nm slope fell 32.3 → 20.0 dB/cm (id5.2 excluded: known defective device),
+but the paired per-device total drops do not grow with length and the re-polish was done in the same step;
+no pre-anneal data exist at 532/635 nm, so it can't be checked there.
+The November `gl04_*` / `target_anneal_*` presets are kept as `STALE_CASES` only to reproduce old
+outputs. Use `loss_model.case('<name>')` to get a config and put it in `SETTINGS['loss_model']`; this
+key, like the absorption mechanisms, is excluded from the fingerprint.
+
+**Validation against measurements** (read-only checks that nothing is recalibrated):
+`validate_survey_loss_vs_gl04.py` runs the survey's own pump-loss model at the geometry of our
+GL04 gauge lot (c-plane AlN on sapphire, 350 nm core, PECVD SiO₂ clad, TM, widths 250/350/700/1200
+nm, 450/532/635 nm) and compares with the measured cutback and straight-guide loss;
+`validate_survey_loss_vs_liu.py` does the same for Liu et al., Optica 5, 1279 (2018). Both need
+EMode and write `runs/gl04_validation.csv` / `runs/liu_validation.csv`.
+
+## 10. The 840 → 420 nm study
+
+A separate target: an AlN ridge phase-matching an **840 nm pump to 420 nm SH**. The survey's default
+AlN dispersion (a literature fit tuned to 215–470 nm) is **wrong at 840 nm** (its n_e rises beyond
+≈ 600 nm: 2.206 vs a measured 2.106), so these configs use the extended-range fit of the GL04 wafer
+(AM171, 300–1700 nm, rms 0.0005 o / 0.0007 e) from `materials/aln_fits_extended_range.json`, key
+`'AM171 new model 2.4.26 | 300-1700 nm'`. **The loss terms are tuned for 450/225 nm and are not
+meaningful here — read the phase-matching width and NCE only.**
+
+| Config / run | What |
+|---|---|
+| `survey_config_840_420_smoke` | one geometry (w = 500) timing/sanity check (≈ 370 s) |
+| `survey_config_840_420` → `ridge_840_420` | h = 350, w = 250–1000 nm step 50, window 400–440 nm, TM00 pump, 50 SH modes |
+| `survey_config_840_420_fine` → `ridge_840_420_fine` | w = 510–540 nm step 10 |
+| `survey_config_840_420_sens`, `_sens2` | sensitivity to height, sidewall angle and dispersion offsets |
+
+**Result (2026-11-19).** The only TM-like crossing in range is **TM00 → TM20**: SH at 407.0 nm for
+w = 500; the fine scan gives 413.6 / 420.3 / 427.0 / 433.8 nm for w = 510 / 520 / 530 / 540, so
+**420.0 nm at w ≈ 519.6 nm** (d λ_SH/dw = 0.675 nm/nm; NCE ≈ 26 %/W/cm² there). Sapphire sets the
+guidance limit: the pump `n_eff` must exceed ≈ 1.79 at the phase-matching point (w ≤ 300 is
+unguided). **Sensitivities at w = 520:** sidewall angle dominates (≈ 4 nm SH per degree, about
+6 nm of width per degree), then height (±10 nm → ∓2.7 nm SH, equivalent to ≈ 4 nm of width), then
+dispersion scatter (n_e ± 0.004 → ± 1.0 nm). **Measure the real etch angle:** the 5° default is not
+a measurement. Not done: a 2-D width × height map, a TM10 pump, loss assessment, other substrates.
+
+Tools: `dn_trace_report.py <run>` (closest approach of every SH track to the pump) and
+`make_840_420_charts.py` → `runs/840_420_charts/`.
+
+## 11. What to distrust: corrections and open items
+
+**Errors found and fixed — results from before these dates are wrong or superseded:**
+
+| Issue | Effect | Resolution |
+|---|---|---|
+| `Hybrid.build()` never set the AlN core's `position`, so EMode stacked it on top of the shell instead of embedding it (found 2026-10-10) | all 52 early "hybrid" geometries described a different structure | fixed; the old runs are kept as the archival `pedestal` family; re-run as row 6 (47 geometries) |
+| Window / box-mode crossings counted as real (loaded family) | 98.2 % of screened crossings were artifacts | screened at source; ridge re-verified clean (0 window-limited) |
+| AlN's measured k used as SH loss | 3–4 orders too high | replaced by the calibrated 100 dB/cm |
+| Cerenkov: 2000 nm substrate "gain" | a 10–200× jump was window clipping (top clad cut off) | the window now auto-expands; κ(2000) = κ(1000) to < 1 % |
+| Cerenkov: lossless core model | κ unconverged (≈ 10× spread) and unphysical | absorbing-core model; earlier κ superseded |
+| Cerenkov: unbound pump modes | box modes counted as pumps | filter on `pump_is_bound` |
+| EMode v1.0.0 returned NaN scattering for loaded modes | scattering missing | fixed by updating to v1.0.4 |
+
+**Open items:**
+
+1. **SH loss at 215–235 nm is unmeasured** (100 dB/cm is calibrated, range 15–680 dB/cm).
+2. **d33 of ScAlN** is disputed in the literature; the 41 % Sc value used in rows 5.2 and 8 is
+   extrapolated.
+3. **ScAlN k(225 nm)** is extrapolated from digitised Bäumler data, not measured on our films;
+   guided-strip efficiency scales as 1/s².
+4. **EMode vs Payne-Lacey scattering trend with wavelength** disagree (section 9).
+5. **High-order mode labels are approximate.** Labels like TM60 or TM107 come from node counting;
+   treat a `?` as real.
+6. **Row 5 `geometries.csv` records `strip_material = TiO2`** although the strip equations are
+   ScAlN (a label default, not a physics error).
+7. **Not run:** rows 2, 7, 9, 10; TE pumps and lossless-resonance engineering in the Cerenkov sweep;
+   extraction design for Cerenkov (z-periodic 3-D model).
+8. **The loss-presets refit** is outstanding after the absorption baseline switch; the GL04 check
+   (section 9) shows a simple rescale of the new baseline does not fit GL04 (χ² ≈ 143).
+9. `shg_physics.bulk_loss_dB_per_m` is unused dead code from an abandoned approach (kept for a
+   future Im(n_eff) source such as PML leakage).
+
+## 12. EMode and environment gotchas
+
+(Full detail: `../phase_matching_pipeline/reference/EMode_Troubleshooting_Log.md`.)
+
+- **Single-seat licence.** "No licenses are available" usually means the other machine has a live
+  session. `launch_session(..., clear='all')` kills other EMode sessions *on this machine*.
+- **EMode.exe is unstable under repeated calls in one process.** That is why each geometry gets a
+  fresh session and the run checkpoints per geometry; just re-run after a failure.
+- **Facts established for EMode 1.0.4:** `boundary_condition='0A'` returns exactly the x-even class
+  and `'0S'` the x-odd class (fields come back unfolded on the full window); `max_effective_index`
+  is a **target** (EMode returns the `num_modes` modes nearest it, not those below it);
+  `integral(Sz) = 1` with `Sz = Re(E × H*)` (no ½) — the survey renormalises to 1 W; there is no
+  permittivity export (masks come from the geometry builder); **PML combined with a symmetry
+  boundary crashes the FDM**, which is why leaky SH modes are handled by the driven FDFD instead;
+  profile labels must not contain `.`; equation strings must avoid scientific notation
+  (`'disallowed character'`).
+- **`em.plot(file_name=...)` needs an absolute path.**
+- **A complex `refractive_index_equation` crashes `em.FDM()`**, and `add_material(loss=...)` never
+  reaches a plain FDM solve; bulk absorption is therefore applied as a post-solve perturbation
+  (`survey.bulk_absorption_loss`).
+- **EMode version.** This machine (BRENT2) runs 1.0.4; a newer version is offered. Results were
+  produced on 1.0.4; upgrading may change them, so re-run `test_*` and a smoke run first.
+- **A notebook open in VS Code keeps its own in-memory copy.** After an external edit use *File:
+  Revert File*; never edit a notebook on disk while it is executing.
+- **The base Python has no matplotlib.** Use `UVPY_venv`.
+
+## 13. Machines, data and git
+
+- Tracked in git: all scripts, configs, and each run's `geometries.csv`, `pump_modes.csv`,
+  `crossings.csv`, `progress.log`; the reports and summary CSVs in `runs/`.
+- **Not in git:** `runs/*/exports/` (hundreds of MB per sweep) and `runs/*/traces/`; `*.eph`
+  simulation files; `survey_stdout*.log`. Anything needing fields (`plot_crossing.py`,
+  `reprocess_run.py`, `cerenkov_run.py`, `plot_dispersion.py`) works only on the machine that ran
+  the survey, or after copying those folders across. Some stored crossings (e.g. 140 of 280 in
+  the TM10 comparison) have no local export for this reason.
+- `runs/` is about 1.1 GB locally. Long sweeps may move to a third machine; copy `exports/` and
+  `traces/` back by hand if you want to post-process them elsewhere.
+- Shared-drive data (not in the repo): the GL03/GL04 cutback workbooks under
+  `G:\Shared drives\Corp Main\Engineering\LAB Studies\on Samples\GaugeLots\` and the literature PDFs.
+
+## 14. Related documents and planned reorganisation
+
+- [README.md](README.md) — terse run reference. [PLAN.md](PLAN.md) — dated design/findings log.
+  [PayneLacey_Primer.md](PayneLacey_Primer.md) — status of the scattering model.
+- `handoff/` — three seed notes for resuming specific threads: `SHG_840_420_thread.md`,
+  `TM10_pump_thread.md`, `Literature_loss_thread.md`.
+- `runs/field_guide_report.pdf`, `runs/input_assumptions_report.pdf`, `runs/simulation_study_plan.pdf`
+  — printed records. `runs/Literature_Loss_Report.docx` — the intrinsic-loss literature study.
+- Slide decks (Google Drive; November 2026): **"SHG Surveys"** (`shg_survey_v2.4`) and **"Loss in
+  AlN Waveguides"**.
+- **Planned:** the intrinsic-loss literature study that currently sits in this folder
+  (`literature/`, the literature and UV-scattering scripts, the Payne-Lacey primer and explorer
+  notebook) is to move to `../loss_studies/`, behind a shared-code package. This manual will be
+  updated when that happens.
