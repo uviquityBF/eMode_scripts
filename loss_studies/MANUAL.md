@@ -435,10 +435,42 @@ The SHG survey reuses this folder's physics so the two never disagree:
 - The survey applies loss to **both** the pump (≈ 450 nm) and the SH (≈ 225 nm); this folder is
   TM00 at 450 nm only.
 
-**Planned:** the intrinsic-loss literature study currently sitting in `shg_mode_survey/`
-(`literature/`, `build_literature_report.py`, `plot_loss_literature.py`, the UV-scattering scripts,
-the Payne-Lacey primer and explorer notebook) is to move here, together with a shared code package.
-This manual will be extended when that happens.
+### 9.x The intrinsic-loss literature study (`literature_study/`, moved here 2026-12-08)
+
+What it is: a literature search for the lowest published propagation loss in AlN, SiN, TiO2, ScAlN,
+SiC, AlGaN and TFLN, each converted to a material-intrinsic bound (loss / Γ_core, and the equivalent
+extinction coefficient k) and plotted against wavelength, together with our own GL04/GL03 cutback data
+and the survey's loss model. Reference PDFs live on the shared drive
+(`...\Design & SHG Analysis (Brent)\eMode Modeling\Literature_Material_Loss\<material>\` with
+`sources_*.csv`), not in git.
+
+```
+literature_study/
+├── plot_loss_literature.py     the chart; writes data/literature_loss_points.csv (every plotted point),
+│                               data/loss_chart_legend.json, out/loss_overview_literature[_tall].png
+├── build_loss_chart_table.py   spreadsheet companion: out/loss_overview_literature.xlsx/.csv (one row per
+│                               legend entry, with source, DOI, PDF name, location in the paper)
+├── build_literature_report.py  rebuilds out/Literature_Loss_Report.docx from data/report_base_2026-11-06.docx
+│                               plus everything added since (needs python-docx -- base Python has it, UVPY_venv does not)
+├── plot_scattering_models.py   scattering vs wavelength: EMode vs Payne-Lacey (reads the survey's CSV)
+├── PayneLacey_Primer.md  payne_lacey_explorer.ipynb   status of the scattering model; interactive explorer
+├── Literature_loss_thread.md   seed note for resuming this thread
+├── data/   the study's own inputs/outputs-as-data      out/   charts, spreadsheet, Word report
+```
+
+**Dependencies you must know about.** The scripts here still import survey code (`survey_config`,
+`build_assumptions_report`, `geometry`) and read survey-owned inputs (`shg_mode_survey/materials/`,
+`runs/liu_validation.csv`) via a *temporary* `sys.path`/`chdir` to `../shg_mode_survey` -- the one remaining
+place where `loss_studies` reaches into the survey. It goes away with the shared-code package. Pieces that need
+EMode, and therefore stay in `shg_mode_survey/`: `gamma_for_literature.py` (Γ for published geometries ->
+`materials/literature_gamma.csv`), `compute_scattering_models_vs_lambda.py` / `compute_scattering_reference.py`
+(-> `materials/scattering_*.csv`), `validate_survey_loss_vs_liu.py` / `_gl04.py`, `tm10_vs_tm00_loss_cases.py`,
+`guided_sh_loss_*.py`.
+
+**Rebuild order:** (EMode side, if inputs changed) `gamma_for_literature.py`, `validate_survey_loss_vs_*.py`
+-> `plot_loss_literature.py` -> `build_loss_chart_table.py` -> `build_literature_report.py`.
+**Stale:** the chart, spreadsheet and report in `out/` still embed the old sigma = 2.5 nm baseline and the old
+presets; regenerate after the loss-case decisions settle. `payne_lacey_explorer.ipynb` defaults to sigma = 2.5.
 
 ## 10. Known limitations and open items
 
@@ -500,7 +532,7 @@ This manual will be extended when that happens.
 - `docs/LossVsDimensions_Model_Guide.docx` — earlier Word guide to this pipeline (Revision 2);
   this manual supersedes it for operation.
 - `docs/AlN_Absorption_Literature_Review.docx` — literature support for each absorption mechanism.
-- `../shg_mode_survey/PayneLacey_Primer.md` — short note on the scattering model's status.
+- `literature_study/PayneLacey_Primer.md` — short note on the scattering model's status.
 - The slide deck **"Loss in AlN Waveguides"** (Google Drive; November 2026) — presentation of the
   loss model, its UV extension, and the literature review.
 - `../CLAUDE.md` — repo-level notes and gotchas.

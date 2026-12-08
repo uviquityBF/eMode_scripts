@@ -22,7 +22,7 @@ loss-assumption notebook.
   `emode_helpers.py` so those notebooks still run if reopened.
 - `legacy_scripts/` — everything predating this Claude-assisted work (the original `AlN_2D_*`
   scripts/notebooks etc.). Not maintained, kept for reference only.
-- `loss_studies/` (renamed from `loss_vs_dimensions/` 2026-12-08) — separate deliverable: fundamental-TM00 propagation loss vs. core
+- `loss_studies/` (renamed from `loss_vs_dimensions/` 2026-12-08; also holds `literature_study/`, the intrinsic-loss literature search/chart/report, moved from the survey 2026-12-08) — separate deliverable: fundamental-TM00 propagation loss vs. core
   height/width. `sweep_loss_vs_dimensions.py` solves the lossless mode once per (h, w), gets
   native-EMode sidewall scattering loss (`roughness_rms`/`correlation_length` + `em.scattering()`
   — each result row records the roughness/correlation values that produced it, so the

@@ -78,8 +78,9 @@ line of each file says more):
 
 ```
 shg_mode_survey/
-├── MANUAL.md  README.md  PLAN.md  PayneLacey_Primer.md      documentation
-├── SHG_Survey_Runner.ipynb  SHG_Survey_Driver.ipynb  payne_lacey_explorer.ipynb     notebooks
+├── MANUAL.md  README.md  PLAN.md                            documentation
+├── SHG_Survey_Runner.ipynb  SHG_Survey_Driver.ipynb          notebooks
+│   (PayneLacey_Primer.md, payne_lacey_explorer.ipynb and the literature chart/report scripts moved to ../loss_studies/literature_study/ on 2026-12-08)
 │
 ├── ── CORE (libraries and the main driver) ──────────────────────────────────────────
 │   survey.py              main driver: solve pumps, scan SH, find/screen/refine crossings, checkpoint
@@ -104,13 +105,12 @@ shg_mode_survey/
 │   guided_sh_loss_ratio.py  guided_sh_loss_literature.py  guided_loss_cases.py  tm10_vs_tm00_loss_cases.py
 │   compare_pump_loss_assumptions.py
 │   compute_scattering_reference.py  compute_scattering_models_vs_lambda.py  [EMode]
-│   plot_scattering_models.py  plot_loss_overview.py  plot_loss_literature.py  build_loss_chart_table.py
+│   plot_loss_overview.py
 │   gamma_for_literature.py  validate_survey_loss_vs_liu.py  validate_survey_loss_vs_gl04.py  [EMode]
 │
 ├── ── REPORTS (PDF / Word) ──────────────────────────────────────────────────────────
 │   build_assumptions_report.py  build_field_guide_report.py  build_study_plan_report.py
 │   build_subfigure_report.py  build_hybrid_subfigure_report.py  build_aln_loss_report.py
-│   build_literature_report.py
 │
 ├── ── CONFIGS: survey_config_*.py  (44 files) ───────────────────────────────────────
 │   _ridge_sweep   _rib_unloaded   _loaded   _loaded_sin   _loaded_scaln_{low,mid,high}
@@ -124,8 +124,8 @@ shg_mode_survey/
 │   validate_cerenkov_1d.py  validate_cerenkov_1d_periodic.py
 │
 ├── materials/     AlN / ScAlN / SiNx / TiO2 n,k tables and the Sellmeier fit scripts; aln_fits_extended_range.json;
-│                  literature_loss_points.csv; scattering reference CSVs
-├── literature/    reference PDFs   handoff/   three "seed prompt" notes (840->420, TM10, literature loss)
+│                  literature_gamma.csv and scattering_*.csv (inputs to the literature study)
+├── literature/    reference PDFs (not in git)   handoff/   "seed prompt" notes (840->420, TM10)
 └── runs/          ALL outputs: one folder per run (see 7), plus reports, charts and CSVs   (~1.1 GB locally)
 ```
 
@@ -269,9 +269,11 @@ cases), `tm10_vs_tm00_loss_cases.py`, `compare_pump_loss_assumptions.py`, `nce_d
 
 ### 6.5 Reports and charts
 
-`build_*_report.py` rebuild the PDFs/Word files in `runs/`; `plot_loss_overview.py`,
-`plot_loss_literature.py`, `plot_scattering_models.py`, `build_loss_chart_table.py` rebuild the
-loss charts and the spreadsheet; `make_840_420_charts.py` the 840 → 420 charts.
+`build_*_report.py` rebuild the PDFs/Word files in `runs/`; `plot_loss_overview.py` rebuilds the
+loss overview chart; `make_840_420_charts.py` the 840 → 420 charts. The literature chart, spreadsheet and
+Word report (`plot_loss_literature.py`, `build_loss_chart_table.py`, `build_literature_report.py`,
+`plot_scattering_models.py`) now live in `../loss_studies/literature_study/` -- see its section in
+`../loss_studies/MANUAL.md`.
 
 ### 6.6 Tests
 
@@ -642,14 +644,13 @@ Tools: `dn_trace_report.py <run>` (closest approach of every SH track to the pum
 ## 14. Related documents and planned reorganisation
 
 - [README.md](README.md) — terse run reference. [PLAN.md](PLAN.md) — dated design/findings log.
-  [PayneLacey_Primer.md](PayneLacey_Primer.md) — status of the scattering model.
-- `handoff/` — three seed notes for resuming specific threads: `SHG_840_420_thread.md`,
-  `TM10_pump_thread.md`, `Literature_loss_thread.md`.
+  [../loss_studies/literature_study/PayneLacey_Primer.md](../loss_studies/literature_study/PayneLacey_Primer.md) — status of the scattering model.
+- `handoff/` — seed notes for resuming specific threads: `SHG_840_420_thread.md`, `TM10_pump_thread.md` (the literature-loss one is now `../loss_studies/literature_study/Literature_loss_thread.md`).
 - `runs/field_guide_report.pdf`, `runs/input_assumptions_report.pdf`, `runs/simulation_study_plan.pdf`
-  — printed records. `runs/Literature_Loss_Report.docx` — the intrinsic-loss literature study.
+  — printed records. `../loss_studies/literature_study/out/Literature_Loss_Report.docx` — the intrinsic-loss literature study.
 - Slide decks (Google Drive; November 2026): **"SHG Surveys"** (`shg_survey_v2.4`) and **"Loss in
   AlN Waveguides"**.
-- **Planned:** the intrinsic-loss literature study that currently sits in this folder
-  (`literature/`, the literature and UV-scattering scripts, the Payne-Lacey primer and explorer
-  notebook) is to move to `../loss_studies/`, behind a shared-code package. This manual will be
-  updated when that happens.
+- **Done 2026-12-08:** the intrinsic-loss literature study moved to `../loss_studies/literature_study/`.
+  The EMode-dependent pieces (Γ for published geometries, scattering-vs-wavelength computations, the
+  GL04/Liu validations) stay here. The moved scripts still import survey code through a temporary path
+  hack until the shared-code package exists.
