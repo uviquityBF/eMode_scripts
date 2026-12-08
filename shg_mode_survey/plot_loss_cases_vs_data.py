@@ -15,8 +15,8 @@ import matplotlib.pyplot as plt
 from emode_common import loss_model as lm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CASES = [('asgrown_gl04', 'asgrown_gl04 (pessimistic)', '#c9680e'),
-         ('gl03_best_inhouse', 'gl03_best_inhouse (central)', '#1f2a44'),
+CASES = [('asgrown_gl04', 'asgrown_gl04 (pessimistic)', 'k'),            # colour = lot: GL04 black, GL03 red, published (Liu) teal
+         ('gl03_best_inhouse', 'gl03_best_inhouse (central)', '#c0392b'),
          ('best_published_liu', 'best_published_liu (optimistic)', '#2a9d8f')]
 rows = []
 for fn in ('gl04_validation.csv', 'gl04_validation_dense.csv'):      # the dense file adds extra widths / wavelengths (validate_dense_loss_curves.py)
