@@ -133,9 +133,11 @@ def _preset(s, a, p=3.75):
 # 'asgrown_gl04'       PESSIMISTIC. GL04 as-grown cutback data (450 nm totals vs width 250-1200 nm with 14.5 dB coupling over
 #                      0.3 cm, plus 350 nm slopes 26.0/17.3/7.8 dB/cm at 450/532/635). The measured loss is ~25 dB/cm and nearly
 #                      WIDTH-INDEPENDENT, which the baseline (sidewall/interface-localised) cannot reproduce, so this case switches ON the
-#                      bulk film loss term (C*Gamma_core*(450/lam)^p) and scales the others: scattering x0, absorption x0.50,
-#                      C = 20.4 dB/cm, p = 3.29 (shared by absorption and the floor). chi2 = 0.33 for 7 points / 4 parameters.
-#                      Scattering is only bounded (chi2 < 0.33+1 up to ~0.5); 'asgrown_gl04_scat_hi' = x0.3, abs x0.39, C 21.6.
+#                      bulk film loss term (C*Gamma_core*(450/lam)^p) and scales the others: scattering x1 (CHOSEN, not fitted: the data
+#                      cannot measure sidewall roughness; x0..x1.5 all fit, chi2 0.33-0.54), absorption x0.15, C = 24.5 dB/cm,
+#                      p = 3.31 (shared by absorption and the floor). chi2 = 0.42 for 7 points / 3 fitted parameters. Scattering x2 fits
+#                      worse (chi2 2.4, absorption at its zero bound). Lowering C does not allow more scattering: it makes the width trend
+#                      too steep (C = 15 -> chi2 4.6). Much of this case is a modelling choice rather than a measurement.
 #                      The absorption and film exponents are degenerate (p_abs 0..6 with p_film 6.6..2.4 all give chi2 0.33-1.2).
 #                      The width-independence rests on the assumed 14.5 +- 1 dB coupling.
 # 'gl03_best_inhouse'  CENTRAL = best material we have made (GL03, measured post-anneal). The survey baseline UNCHANGED: it is the model
@@ -154,8 +156,7 @@ def _case_vol(s, a, C, p):
 
 
 CASES = {
-    'asgrown_gl04': _case_vol(0.0, 0.50, 20.4, 3.29),
-    'asgrown_gl04_scat_hi': _case_vol(0.3, 0.39, 21.6, 3.29),
+    'asgrown_gl04': _case_vol(1.0, 0.15, 24.5, 3.31),
     'gl03_best_inhouse': {},                                        # the survey baseline AS CONFIGURED
     'best_published_liu': {'scattering_scale': 0.47, 'absorption_scale': 0.47, 'scale_bands': ('pump',)},
 }

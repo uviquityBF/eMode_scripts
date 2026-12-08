@@ -80,8 +80,8 @@ notes(s, 'Source: emode_common/baseline.py (single definition), recovered from t
 s = slide('Three reference pump-loss cases', 'Report results under all three; none is "the" answer')
 table(s, 0.6, 1.8, 12.1, [
     ['Case', 'Role', 'Anchor data', 'Settings relative to baseline'],
-    ['asgrown_gl04', 'pessimistic', 'GL04 as-grown: ~25 dB/cm at 450 nm, nearly independent of width (7 points, χ² = 0.33)',
-     'scattering ×0; absorption ×0.50; plus bulk film loss C = 20.4 dB/cm·Γ_core; shared wavelength exponent p = 3.29'],
+    ['asgrown_gl04', 'pessimistic', 'GL04 as-grown: ~25 dB/cm at 450 nm, nearly independent of width (7 points, χ² = 0.42)',
+     'scattering ×1 (chosen); absorption ×0.15; plus bulk film loss C = 24.5 dB/cm·Γ_core; shared wavelength exponent p = 3.31'],
     ['gl03_best_inhouse', 'central', 'GL03 post-anneal straight guides: 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm (cutback slope 20.0 ± 6.4 at 350 nm). Best material made in-house',
      'baseline unchanged (27.1 / 19.0 / 12.6 dB/cm there)'],
     ['best_published_liu', 'optimistic', 'Liu 2018 single-crystal MOCVD AlN, TE points',
@@ -89,7 +89,7 @@ table(s, 0.6, 1.8, 12.1, [
 ], [2.4, 1.4, 4.3, 4.0], size=13, rowh=0.9)
 tb(s, 0.6, 5.5, 12.1, 1.4, [
     'Name choice: gl03_best_inhouse describes the material, not a cause. It does not claim the anneal produced the improvement.',
-    'asgrown_gl04 depends on the assumed 14.5 ± 1 dB fibre-chip coupling loss subtracted from straight-guide totals, and bounds sidewall scattering to ≲ 0.5 × baseline (variant asgrown_gl04_scat_hi allows ×0.3).',
+    'asgrown_gl04 depends on the assumed 14.5 ± 1 dB fibre-chip coupling loss subtracted from straight-guide totals, and cannot measure sidewall roughness: the scattering scale (×1 here) is a modelling choice, not a fit; ×0 to ×1.5 fit equally well. Much of this case is guesswork.',
 ], size=14, color=GREY)
 notes(s, 'Defined in emode_common/loss_model.py CASES. The old gl04_* presets are in STALE_CASES.')
 
@@ -97,13 +97,13 @@ notes(s, 'Defined in emode_common/loss_model.py CASES. The old gl04_* presets ar
 s = slide('How each case compares with GL04 measurements', 'Predicted total pump loss [dB/cm] (TM00, h = 350 nm, no refit of geometry)')
 table(s, 0.6, 1.8, 12.1, [
     ['GL04 as-grown', 'measured', 'asgrown_gl04', 'gl03_best_inhouse', 'best_published_liu'],
-    ['450 nm, w = 250 nm', '29.5', '29.6', '27.1', '12.7'],
-    ['450 nm, w = 350 nm', '27.9', '27.7', '19.0', '8.9'],
+    ['450 nm, w = 250 nm', '29.5', '29.8', '27.1', '12.7'],
+    ['450 nm, w = 350 nm', '27.9', '27.5', '19.0', '8.9'],
     ['450 nm, w = 700 nm', '25.7', '25.8', '12.6', '5.9'],
-    ['450 nm, w = 1200 nm', '25.4', '25.4', '11.5', '5.4'],
-    ['w = 350 nm, 450 nm (cutback slope)', '26.0 ± 4.2', '27.7', '19.0', '8.9'],
+    ['450 nm, w = 1200 nm', '25.4', '25.6', '11.5', '5.4'],
+    ['w = 350 nm, 450 nm (cutback slope)', '26.0 ± 4.2', '27.5', '19.0', '8.9'],
     ['w = 350 nm, 532 nm (cutback slope)', '17.3 ± 4.6', '15.9', '20.1', '9.5'],
-    ['w = 350 nm, 635 nm (cutback slope)', '7.8 ± 3.7', '8.6', '20.7', '9.7'],
+    ['w = 350 nm, 635 nm (cutback slope)', '7.8 ± 3.7', '8.7', '20.7', '9.7'],
 ], [4.1, 1.8, 2.0, 2.2, 2.0], size=14, rowh=0.46)
 tb(s, 0.6, 5.6, 12.1, 1.3, [
     'The central (GL03) case under-predicts GL04 by up to 2× for wide guides and has no wavelength decrease (19.0 → 20.7 dB/cm, 450 → 635 nm; GL04 falls 26 → 7.8). GL04 is a different, unannealed lot, so this is a statement about material quality, not a model failure. Against GL03 itself the central case gives 27.1 / 19.0 / 12.6 vs measured 27.0 / 20.1 / 13.4 dB/cm at 250 / 350 / 700 nm.',
